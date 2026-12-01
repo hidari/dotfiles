@@ -90,6 +90,15 @@ dotfiles で確かめたこと (2026-10-23): 同じ日に、別のリポジト�
 - dotfiles で確かめたこと (2026-11-24): 配布されている session-handoff の template.md (agentic-coding-tools の e1720e6) の「キー情報」節は、書く内容をコメントで「ブランチ、PR 番号、重要ファイルパス、実行中プロセス、一時ファイルの場所」と挙げるだけで、HEAD の SHA や作業ツリーの件数の欄は無い。注入するのは dotfiles の `home/.claude/hooks/handoff-sentinel.py` で、注入の文面は作成日時と保存先を添えて本文を渡すだけで、実物と突き合わせる指示は無い。提案は skill (上流) と hook (dotfiles) の両方にまたがる
 - 仕分けたセッションの解釈: 同じまとめの観察 (引き継ぎ書のキー情報が実物と食い違った) は、ISSUE-133 の「作業の規範」節の、handoff の値の受け売りにしない項の子にも同じ型の再報告として置いた。提案のうち hook の側の半分 (注入の文面に突き合わせの指示を入れる、記録の時点で HEAD の SHA と作業ツリーの件数を控えて注入の時点で比べる) は dotfiles の handoff-sentinel の変更なので、上流へ渡すのは template.md のキー情報の欄と skill の手順に絞る。hook の側を dotfiles の新しい Issue にするかはタスクで決める
 
+### session-handoff: 進行中の /goal の本文を逐語で写す
+
+2026-12-01の3回目の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。
+
+- 報告 (実測): 引き継ぎの後に /goal の本文を貼り直す運用で、前々回の /goal の逐語を手元のファイルから探した。/goal の本文はセッションに付くだけでファイルに残らず、引き継ぎ書には要約しか書いていなかったので、数回の引き継ぎで canonical が失われ、要約から組み立て直すしかなかった
+- 報告者の提案: 引き継ぎ書 (session-handoff) に、進行中の /goal の本文を逐語で写す節を足す (実測)
+- dotfiles で確かめたこと (2026-12-01、この開発機に配られた session-handoff の SKILL.md と template.md): どちらにも goal の語は0件だった。対照として、SKILL.md には「handoff」か「引き継ぎ」を含む行が9行、template.md には「タスク」が2件当たった
+- 仕分けたセッションの解釈: /goal の運用の側 (handoff からの再開と goal の関係など) は ISSUE-133 の「Claude Code の /goal」節にある
+
 ### pre-merge-quality-gate の simplify: 並列の reviewer を読み取り専用にする
 
 報告 (実測): simplify を、読み取り専用の4観点の reviewer を並列に立てて指摘だけを受け取り、適用は親が行う形で回した。並列レビュー中に本体が書き換わらず、行番号のずれも起きなかった。4本で8件の指摘が返り、うち1件はクライアント側の重複処理を丸ごと消せる根本の直しだった。
@@ -358,6 +367,7 @@ dotfiles で確かめたこと (2026-10-31): `home/apm.yml` は ast-grep-practic
 - [ ] 2026-11-26に立てた「macos-vm-verification: ストレージの回収と原状の作り直し」節と、同じ日に既存の節へ足した項目 (ゲートの順序の節の3つの子、simplify を読み取り専用にする節の項、レーンの読了の量の節の子) を agentic-coding-tools へ渡すか決める
 - [ ] 2026-11-27に立てた「in-repo-issue: Phase D で複数の Issue を同じブランチで閉じる」節と「in-repo-issue: A.2 の prefix の除外とプロジェクトの命名規約」節、と同じ日に既存の節へ足した項目 (simplify を読み取り専用にする節の子、レーンの読了の量の節の子、superpowers の subagent-driven-development の節の項) を agentic-coding-tools へ渡すか決める
 - [ ] 2026-11-30に立てた「in-repo-issue: 追記の節にしかない穴と C.3 の自動クローズ」節、「pre-merge-quality-gate: docs だけの差分で simplify の観点を読み替える」節、「git-branch-switcher: リモートの追跡ブランチから切ったときの upstream」節と、同じ日に既存の節へ足した項目 (レーンの読了の量の節の子、superpowers の subagent-driven-development の節の項) を agentic-coding-tools へ渡すか決める
+- [ ] 2026-12-01に立てた「session-handoff: 進行中の /goal の本文を逐語で写す」節を agentic-coding-tools へ渡すか決める
 
 ## 関連
 
