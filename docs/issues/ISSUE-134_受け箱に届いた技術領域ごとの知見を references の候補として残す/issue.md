@@ -14,6 +14,8 @@ status: open
 
 2026-11-24に仕分けた受け箱の6件 (届いたのは2026-11-23〜2026-11-24) から足した分は、各節の末尾と、既存の項目の子に置いた。
 
+2026-11-26以降に仕分けた分は、項 (新しい節は節) の頭に仕分けた日付と届いた日付を書き、ここには足さない。2026-11-27に「Cloudflare の Search for Agents と AI Search の課金」節を新しく立てた。
+
 ### Cloudflare Access の後ろの環境へ繋ぐ
 
 - Access の Service Auth ポリシーは、作って保存しただけではアプリに効かない。対象のアプリの Access の設定で、既存のポリシーとして割り当てて保存して初めて service token で 200 になった。割り当て前は token の有無によらず 302 で見分けが付かないので、ポリシーを足す前に「token あり」の 302 を対照として取っておくと、変化の原因を1つに絞れる (実測)
@@ -262,6 +264,7 @@ status: open
 - Playwright の版を上げたあと、手元のブラウザを入れ直さずに E2E を回すと、全件が「Executable doesn't exist」で落ちる。headless shell の revision が変わるため。ブラウザを入れるレシピを打ち直せば直る (実測)
   - 2026-11-13の仕分けで、別のリポジトリから同じ症状の別の契機が届いた。別のプロジェクトで新しい版の Playwright のブラウザを入れたとき、報告元のリポジトリが使う古い版 (`.links` に登録があるのに) のブラウザが消え、E2E が `browserType.launch: Executable doesn't exist` で即座に落ちた。プロジェクトのブラウザの install を回し直すと戻る (実測)。仕分けたセッションの解釈: 親の項は自分のリポジトリで版を上げた場合で、こちらは版を上げていないリポジトリが、ブラウザの置き場を共有する別のプロジェクトの install で壊れる形。古い版が消えた仕組みは原文から読み取れない
   - 2026-11-23の仕分けで、別のリポジトリから同じ症状の契機と仕組みの報告が届いた。別のリポジトリで違う版の Playwright が `playwright install` を走らせると、共有のブラウザのキャッシュ (`~/Library/Caches/ms-playwright`) から、`.links` に登録されていない版のブラウザが消される。node_modules を入れ直しただけで `playwright install` を通していないリポジトリは link が無いので、実行中の E2E のブラウザが消えた。症状は、走っている run の途中の `Target crashed` と、次の run の最初からの `Executable doesn't exist`。そのリポジトリで `playwright install` を通すと link が登録され、直る (実測)。報告者の提案は、Playwright を使う各リポジトリの依存を同期する入口 (node_modules を入れ直す make のターゲットなど) で `playwright install` まで通して link を登録するか、E2E の入口でブラウザの実行ファイルがあることを先に確かめること (実測)。仕分けたセッションの解釈: 上の2026-11-13の子は `.links` に登録があるのに消えたと書いており、ここで届いた「登録の無い版が消える」仕組みとは前提が食い違う
+  - 2026-12-01の仕分けで、別のリポジトリから同じ症状が届いた (届いたのは2026-12-01)。pin した版の Playwright の e2e が、全件「ブラウザの実行ファイルが無い」で落ちた。キャッシュにはより新しい版のブラウザだけが残っていた。リポのブラウザを入れる recipe で入れ直したら全件通った (実測)。別のツール (ブラウザ自動化の MCP など) が新しい版を入れたときに古い版が片付けられたと見ている (推測)。報告者の手当て: e2e が起動の段で全滅したら、テストより先にキャッシュの版を疑う。仕分けたセッションの解釈: 契機の推測は上の2026-11-23の子の仕組み (別の版の `playwright install` が `.links` に登録の無い版を消す) と合う。片付けた側が MCP だったかは確かめられていない
 - 依存の自動更新の PR で jsdom を30.1.1 → 30.1.3に上げたら、ダイアログの初期フォーカスのテストが1件落ち、原因をリリースノートと react-dom のソースと実ブラウザで切り分けた (実測)。React 19の autoFocus は DOM に autofocus 属性を出さず、commit の layout の段階で focus() を呼ぶ。`<dialog>` を useEffect の中で showModal() するコンポーネントでは、focus() がまだ閉じた (display: none の) dialog の中で呼ばれて捨てられ、showModal() が dialog の最初のフォーカスできる要素 (ヘッダの閉じるボタンなど) へフォーカスを置く。直し方は showModal() の直後に印 (data 属性) の要素へ focus() する helper を1か所に置き、直呼びを構文木の配線テストで禁じる形 (実測)。報告者の提案は、React と `<dialog>` を使うリポジトリでは、ダイアログを開く処理を1つの helper に寄せ、開いた直後のフォーカスを autoFocus ではなく showModal() の後の focus() で置く規約を持つこと (実測)
   - jsdom は30.1.2から display: none の要素への focus() を拒む (リリースノートに明記)。この更新で落ちたテストは、テストの環境が実ブラウザに寄ったことで既存の製品の不具合が見えた形だった。依存の更新でテストが落ちたら、テストを直す前に同じことが実ブラウザで起きるかを測る (実測)
   - jsdom の dialog の polyfill (開閉だけを再現するもの) は実ブラウザの showModal の初期フォーカスの処理を持たないので、ユニットテストでは仕組み (helper が印へ focus を呼ぶか) を見て、実ブラウザの初期フォーカスは E2E の toBeFocused で見る形に分けた。印を外す変異で E2E が赤になることを確かめた (実測)
@@ -341,6 +344,10 @@ status: open
 2026-11-13に仕分けた分で届いた。
 
 - Cloudflare Turnstile の `appearance: 'interaction-only'` を、テスト用の sitekey 4種 (常に pass / 常に block / invisible / 強制 interactive) で、プローブページと実アプリの両方で測った (実測)。操作が要らないとき、widget の中身の高さは0px になる。iframe は closed shadow root の中に1x1で入るので、`querySelectorAll('iframe')` では0件になる。読み込みの証拠には、light DOM の `input[name="cf-turnstile-response"]` に値が入ったことが使える (実測、Chromium)。操作が要るときは約0.4秒で枠 (約71px) が出て、`before-interactive-callback` もほぼ同時に発火する。解いたあとも枠は縮まない。並びを決めるときは、枠があとから出て下の要素が押し下げられることを前提にする (実測)。interaction-only の Turnstile が block (error-callback) になっても、widget は何も表示しない。押せない理由はアプリ側で出す必要がある (実測)。仕分けたセッションの解釈: `querySelectorAll('iframe')` の0件は「widget が無い」と「closed shadow root の中にある」を区別しないので、読み込みの判定には使えない。自動操作のブラウザで Turnstile が検証を拒む件は「React と E2E (Playwright)」節に、cross-origin の iframe の中の文字を拾えない wait_for の件は「Playwright Test Agents とブラウザの MCP」節にある
+- 2026-12-01の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。本番のページのヘッダを手元で差し替えて CSP の変更を前倒しで試すため、Playwright の route で文書を受けて route.fetch と route.fulfill で返したら、ヘッダも本文も変えない対照でも Turnstile の確認が毎回失敗した (中継ありの3回は全部失敗、中継なしの2回は全部成功)。Turnstile を含むページの確認では文書の中継を使わず、実際に配信して確かめる (実測)
+  - CSP が読み込みを止めるかどうか (securitypolicyviolation の有無) は、中継しても観測できた。中継しなくても、context.addInitScript と exposeBinding で違反を集めるだけで Turnstile の確認は同じく失敗した。中継も初期化スクリプトも使わずに違反を数えるには、goto の後に page.evaluate でリスナーを足して window の配列へ積み、拒まれるはずの代入を1回入れて拾えることを対照にした (実測)
+  - 仕分けたセッションの解釈: 「React と E2E (Playwright)」節の、自動操作のブラウザで Turnstile が検証を拒む項とは別の条件で、こちらは自動操作のブラウザのまま中継や初期化スクリプトを足したときだけ失敗し、足さないと成功した。「SVG と CSP の検査」節の、addInitScript で securitypolicyviolation を聞く項と route.fulfill の応答の CSP を Chromium がそのまま適用する子は、Turnstile に触れていない。同じ節の、第三者の iframe (bot 対策の widget など) を埋め込んだページで、自分の文書の securitypolicyviolation をページのスクリプトより先に仕掛けた収集で数えた項は、仕掛けた方法と widget の確認が通ったかを書いていない。先に仕掛ける形とこの項の失敗の関係は確かめられていない
+  - 仕分けたセッションの解釈: 上の子の、goto の後に足すリスナーは、ページのスクリプトより先に仕掛けないので、読み込みの途中で起きた違反は拾えない (推定)
 
 ### SVG と CSP の検査
 
