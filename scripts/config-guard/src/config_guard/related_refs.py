@@ -108,7 +108,6 @@ _LINK_BASELINE_ENTRIES: dict[str, int] = {
     "18_closed 配下の Issue の status を config-guard で検査する/issue.md": 2,
     "26_Claude Code フックの共通基盤を集約する/issue.md": 2,
     "30_Markdown 内のシェルスニペットを構文検査する/issue.md": 2,
-    "31_spec が参照する bootstrap.sh の関数名と行番号を実体に合わせる/issue.md": 1,
     "33_設定から外した Claude 設定ディレクトリの symlink が撤去されない/issue.md": 2,
     "34_cppath 関数のテストを追加する/issue.md": 1,
     "39_config-guard の Markdown フェンス走査を 1 実装へ寄せる/issue.md": 2,
