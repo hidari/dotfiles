@@ -14,6 +14,8 @@ status: open
 
 2026-11-24に仕分けた受け箱の6件 (届いたのは2026-11-23〜2026-11-24) から足した分は、各節の末尾と、既存の項目の子に置いた。
 
+2026-11-26以降に仕分けた分は、項 (新しい節は節) の頭に仕分けた日付と届いた日付を書き、ここには足さない。2026-11-27に「Cloudflare の Search for Agents と AI Search の課金」節を新しく立てた。
+
 ### Cloudflare Access の後ろの環境へ繋ぐ
 
 - Access の Service Auth ポリシーは、作って保存しただけではアプリに効かない。対象のアプリの Access の設定で、既存のポリシーとして割り当てて保存して初めて service token で 200 になった。割り当て前は token の有無によらず 302 で見分けが付かないので、ポリシーを足す前に「token あり」の 302 を対照として取っておくと、変化の原因を1つに絞れる (実測)
@@ -344,7 +346,8 @@ status: open
 - Cloudflare Turnstile の `appearance: 'interaction-only'` を、テスト用の sitekey 4種 (常に pass / 常に block / invisible / 強制 interactive) で、プローブページと実アプリの両方で測った (実測)。操作が要らないとき、widget の中身の高さは0px になる。iframe は closed shadow root の中に1x1で入るので、`querySelectorAll('iframe')` では0件になる。読み込みの証拠には、light DOM の `input[name="cf-turnstile-response"]` に値が入ったことが使える (実測、Chromium)。操作が要るときは約0.4秒で枠 (約71px) が出て、`before-interactive-callback` もほぼ同時に発火する。解いたあとも枠は縮まない。並びを決めるときは、枠があとから出て下の要素が押し下げられることを前提にする (実測)。interaction-only の Turnstile が block (error-callback) になっても、widget は何も表示しない。押せない理由はアプリ側で出す必要がある (実測)。仕分けたセッションの解釈: `querySelectorAll('iframe')` の0件は「widget が無い」と「closed shadow root の中にある」を区別しないので、読み込みの判定には使えない。自動操作のブラウザで Turnstile が検証を拒む件は「React と E2E (Playwright)」節に、cross-origin の iframe の中の文字を拾えない wait_for の件は「Playwright Test Agents とブラウザの MCP」節にある
 - 2026-12-01の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。本番のページのヘッダを手元で差し替えて CSP の変更を前倒しで試すため、Playwright の route で文書を受けて route.fetch と route.fulfill で返したら、ヘッダも本文も変えない対照でも Turnstile の確認が毎回失敗した (中継ありの3回は全部失敗、中継なしの2回は全部成功)。Turnstile を含むページの確認では文書の中継を使わず、実際に配信して確かめる (実測)
   - CSP が読み込みを止めるかどうか (securitypolicyviolation の有無) は、中継しても観測できた。中継しなくても、context.addInitScript と exposeBinding で違反を集めるだけで Turnstile の確認は同じく失敗した。中継も初期化スクリプトも使わずに違反を数えるには、goto の後に page.evaluate でリスナーを足して window の配列へ積み、拒まれるはずの代入を1回入れて拾えることを対照にした (実測)
-  - 仕分けたセッションの解釈: 「React と E2E (Playwright)」節の、自動操作のブラウザで Turnstile が検証を拒む項とは別の条件で、こちらは自動操作のブラウザのまま中継や初期化スクリプトを足したときだけ失敗し、足さないと成功した。「SVG と CSP の検査」節の、addInitScript で securitypolicyviolation を聞く項と route.fulfill の応答の CSP を Chromium がそのまま適用する子は、Turnstile を含まないページでの形。goto の後に足すリスナーは、ページのスクリプトより先に仕掛けないので、読み込みの途中で起きた違反は拾えない (推定)
+  - 仕分けたセッションの解釈: 「React と E2E (Playwright)」節の、自動操作のブラウザで Turnstile が検証を拒む項とは別の条件で、こちらは自動操作のブラウザのまま中継や初期化スクリプトを足したときだけ失敗し、足さないと成功した。「SVG と CSP の検査」節の、addInitScript で securitypolicyviolation を聞く項と route.fulfill の応答の CSP を Chromium がそのまま適用する子は、Turnstile に触れていない。同じ節の、第三者の iframe (bot 対策の widget など) を埋め込んだページで、自分の文書の securitypolicyviolation をページのスクリプトより先に仕掛けた収集で数えた項は、仕掛けた方法と widget の確認が通ったかを書いていない。先に仕掛ける形とこの項の失敗の関係は確かめられていない
+  - 仕分けたセッションの解釈: 上の子の、goto の後に足すリスナーは、ページのスクリプトより先に仕掛けないので、読み込みの途中で起きた違反は拾えない (推定)
 
 ### SVG と CSP の検査
 
