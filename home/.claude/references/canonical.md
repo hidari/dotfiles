@@ -21,7 +21,7 @@ seed_id の charset を schema `{1,128}` と指示文 `+$` に二重記述して
 
 bootstrap の `SYMLINK_PAIRS` を sed で parse し、配列内コメントを phantom source と誤読しかけた。
 
-これは「機械検証可能な制約を schema と散文の両方に literal で書かない」の一種。
+これは CLAUDE.md の canonical カテゴリの、機械検証可能な制約を schema/型定義だけに置く項の一種。
 
 ## 散文を参照へ書き換えたあとの検算
 
