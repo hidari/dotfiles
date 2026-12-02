@@ -23,7 +23,7 @@ def _executable(path: Path) -> Path:
     return path
 
 
-def test_shim_へ解決すれば健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_apm_の_shim_へ解決すれば健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     shim = _executable(tmp_path / "libexec" / "apm")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -34,7 +34,7 @@ def test_shim_へ解決すれば健全(tmp_path: Path, monkeypatch: pytest.Monke
 
     result = guard_probes.probe_apm()
 
-    assert guard_resolve.shim_resolves() is True
+    assert guard_resolve.apm_shim_resolves() is True
     assert result.healthy is True
     assert result.detail == ""
 
@@ -49,7 +49,7 @@ def _apm_elsewhere(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PATH", str(other.parent))
 
 
-def test_shim_は配置済みで_PATH_に載っていなければ起動元のシェルを告げる(
+def test_apm_の_shim_が配置済みで_PATH_に無ければ起動元のシェルを告げる(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """2026-08-31 に実際に起きた状態。bootstrap.sh を勧めてはならない。
@@ -63,14 +63,14 @@ def test_shim_は配置済みで_PATH_に載っていなければ起動元のシ
     monkeypatch.setenv("APM_INSTALL_GUARD_SHIM", str(shim))
 
     assert guard_resolve.placed(guard_resolve.apm_shim_path()) is True
-    assert guard_resolve.shim_resolves() is False
+    assert guard_resolve.apm_shim_resolves() is False
     result = guard_probes.probe_apm()
     assert result.healthy is False
     assert guard_resolve.REMEDY_STALE_SHELL in result.detail
     assert guard_resolve.REMEDY_MISSING_SHIM not in result.detail
 
 
-def test_shim_が未配置なら配置からやり直すよう告げる(
+def test_apm_の_shim_が未配置なら配置からやり直すよう告げる(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """shim の実体が無い状態。ここでだけ bootstrap.sh が手当てになる。"""
@@ -84,7 +84,7 @@ def test_shim_が未配置なら配置からやり直すよう告げる(
     assert guard_resolve.REMEDY_STALE_SHELL not in result.detail
 
 
-def test_辿れない_symlink_の_shim_は未配置として扱う(
+def test_apm_の_shim_が辿れない_symlink_なら未配置として扱う(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """symlink はあるが実体が無い状態。shim は symlink として配置されるので実際に起きうる。
@@ -109,7 +109,7 @@ def test_PATH_に_apm_が無ければ沈黙(tmp_path: Path, monkeypatch: pytest.
     monkeypatch.setenv("PATH", str(empty))
     monkeypatch.setenv("APM_INSTALL_GUARD_SHIM", str(tmp_path / "nonexistent" / "apm"))
 
-    assert guard_resolve.shim_resolves() is False
+    assert guard_resolve.apm_shim_resolves() is False
     assert guard_probes.probe_apm().healthy is False
 
 

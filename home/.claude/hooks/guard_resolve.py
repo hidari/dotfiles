@@ -74,7 +74,7 @@ def placed(shim: str) -> bool:
     return os.path.exists(os.path.expanduser(shim))
 
 
-def shim_resolves() -> bool:
+def apm_shim_resolves() -> bool:
     """PATH 上の apm が配布した shim へ解決されるか。"""
     return resolves_to("apm", apm_shim_path())
 
