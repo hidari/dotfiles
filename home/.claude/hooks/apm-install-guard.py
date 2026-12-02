@@ -462,7 +462,7 @@ def main() -> None:
         deny(
             f"apm ガードの shim が PATH 上に見つからないため apm {subcommand} は"
             "許可しない。"
-            f"期待する置き場は {guard_resolve.shim_path()} で、bootstrap.sh が SYMLINK_PAIRS で"
+            f"期待する置き場は {guard_resolve.apm_shim_path()} で、bootstrap.sh が SYMLINK_PAIRS で"
             "張り、.zshrc が mise activate の直後で PATH へ足す。"
             f"{guard_resolve.apm_remedy()}"
         )

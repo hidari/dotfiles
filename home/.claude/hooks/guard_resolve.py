@@ -19,18 +19,18 @@ import shutil
 # 一致は test_guard_probes.py の cross-pin テストが見る。
 # 存在ではなく「PATH 上のコマンドがここへ解決されるか」を見る。ファイルがあっても PATH に
 # 載っていなければ shim は一度も横取りしないので、存在検査は緑のまま守っていない状態を作る。
-DEFAULT_SHIM_PATH = "~/.local/libexec/apm-guard/apm"
+APM_SHIM_PATH = "~/.local/libexec/apm-guard/apm"
 GH_SHIM_PATH = "~/.local/libexec/gh-token-shim/gh"
 
 
-def shim_path() -> str:
+def apm_shim_path() -> str:
     """検査する apm の shim の置き場。テストで実在の shim を指すために上書きできる。
 
     無効化フラグ (APM_INSTALL_GUARD_DISABLE) と同じ接頭辞を使う。テストヘルパは基底環境から
     この接頭辞をまとめて落としてから必要なものだけ足すので、実行環境の設定がテストへ
     染み出さない。
     """
-    return os.environ.get("APM_INSTALL_GUARD_SHIM") or DEFAULT_SHIM_PATH
+    return os.environ.get("APM_INSTALL_GUARD_SHIM") or APM_SHIM_PATH
 
 
 def gh_shim_path() -> str:
@@ -60,8 +60,8 @@ def resolves_to(command: str, shim: str) -> bool:
 def placed(shim: str) -> bool:
     """shim の実体が置かれているか。健全性ではなく手当ての出し分けにだけ使う。
 
-    健全かどうかを決めるのは resolves_to であって、この述語ではない (DEFAULT_SHIM_PATH の
-    コメント参照)。置かれていても PATH に載っていなければ一度も横取りしないので、これを
+    健全かどうかを決めるのは resolves_to であって、この述語ではない (shim の置き場の
+    定数の上のコメント参照)。置かれていても PATH に載っていなければ一度も横取りしないので、これを
     健全性の判定へ使うと守っていない状態が緑で通る。
 
     それでも存在を別に測るのは、沈黙の原因が 2 通りあって手当てが正反対になるためである。
@@ -76,12 +76,7 @@ def placed(shim: str) -> bool:
 
 def shim_resolves() -> bool:
     """PATH 上の apm が配布した shim へ解決されるか。"""
-    return resolves_to("apm", shim_path())
-
-
-def shim_exists() -> bool:
-    """apm の shim の実体が置かれているか。"""
-    return placed(shim_path())
+    return resolves_to("apm", apm_shim_path())
 
 
 # shim が横取りしていないときの手当て。原因が 2 通りあり、それぞれ正反対の作業になるので
@@ -118,4 +113,4 @@ def remedy(shim: str) -> str:
 
 def apm_remedy() -> str:
     """apm ガードが横取りしていない状態に対する手当て。"""
-    return remedy(shim_path())
+    return remedy(apm_shim_path())

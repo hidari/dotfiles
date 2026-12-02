@@ -16,11 +16,15 @@ import pytest
 from conftest import bash_symlink_pairs, git_scope_free_env, make_git_repo
 
 
+def _executable(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
 def test_shim_へ解決すれば健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    shim = tmp_path / "libexec" / "apm"
-    shim.parent.mkdir(parents=True)
-    shim.write_text("#!/bin/sh\n", encoding="utf-8")
-    shim.chmod(0o755)
+    shim = _executable(tmp_path / "libexec" / "apm")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (bin_dir / "apm").symlink_to(shim)
@@ -41,10 +45,7 @@ def _apm_elsewhere(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     沈黙の理由を「shim があるか」の 1 点だけに絞るための共通の土台。PATH 側を各テストで
     作り分けると、落ちたときにどちらの条件が効いたのか読めなくなる。
     """
-    other = tmp_path / "bin" / "apm"
-    other.parent.mkdir(parents=True)
-    other.write_text("#!/bin/sh\n", encoding="utf-8")
-    other.chmod(0o755)
+    other = _executable(tmp_path / "bin" / "apm")
     monkeypatch.setenv("PATH", str(other.parent))
 
 
@@ -57,13 +58,11 @@ def test_shim_は配置済みで_PATH_に載っていなければ起動元のシ
     古いことで、bootstrap.sh は何も直さない。実際にこの状態で bootstrap.sh と Claude Code
     の再起動を勧める文面に従い、1 往復を空振りさせた。
     """
-    shim = tmp_path / "libexec" / "apm"
-    shim.parent.mkdir(parents=True)
-    shim.write_text("#!/bin/sh\n", encoding="utf-8")
+    shim = _executable(tmp_path / "libexec" / "apm")
     _apm_elsewhere(tmp_path, monkeypatch)
     monkeypatch.setenv("APM_INSTALL_GUARD_SHIM", str(shim))
 
-    assert guard_resolve.shim_exists() is True
+    assert guard_resolve.placed(guard_resolve.apm_shim_path()) is True
     assert guard_resolve.shim_resolves() is False
     result = guard_probes.probe_apm()
     assert result.healthy is False
@@ -78,7 +77,7 @@ def test_shim_が未配置なら配置からやり直すよう告げる(
     _apm_elsewhere(tmp_path, monkeypatch)
     monkeypatch.setenv("APM_INSTALL_GUARD_SHIM", str(tmp_path / "nonexistent" / "apm"))
 
-    assert guard_resolve.shim_exists() is False
+    assert guard_resolve.placed(guard_resolve.apm_shim_path()) is False
     result = guard_probes.probe_apm()
     assert result.healthy is False
     assert guard_resolve.REMEDY_MISSING_SHIM in result.detail
@@ -100,7 +99,7 @@ def test_辿れない_symlink_の_shim_は未配置として扱う(
     monkeypatch.setenv("APM_INSTALL_GUARD_SHIM", str(shim))
 
     assert shim.is_symlink()
-    assert guard_resolve.shim_exists() is False
+    assert guard_resolve.placed(guard_resolve.apm_shim_path()) is False
     assert guard_resolve.REMEDY_MISSING_SHIM in guard_probes.probe_apm().detail
 
 
@@ -112,13 +111,6 @@ def test_PATH_に_apm_が無ければ沈黙(tmp_path: Path, monkeypatch: pytest.
 
     assert guard_resolve.shim_resolves() is False
     assert guard_probes.probe_apm().healthy is False
-
-
-def _executable(path: Path) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("#!/bin/sh\n", encoding="utf-8")
-    path.chmod(0o755)
-    return path
 
 
 def test_gh_の_shim_へ解決すれば健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -198,12 +190,8 @@ def test_片方の_shim_だけが効いているときは他方だけが沈黙�
     assert healthy == {"apm": guarded == "apm", "gh": guarded == "gh"}
 
 
-def test_gh_の_shim_の置き場が配布先と一致する() -> None:
-    targets = [line.split("|", 1)[1] for line in bash_symlink_pairs() if "|" in line]
-    assert guard_resolve.GH_SHIM_PATH.removeprefix("~/") in targets
-
-
-def test_shim_の置き場が配布先と一致する() -> None:
+@pytest.mark.parametrize("default", [guard_resolve.APM_SHIM_PATH, guard_resolve.GH_SHIM_PATH])
+def test_shim_の置き場が配布先と一致する(default: str) -> None:
     """bootstrap.sh の SYMLINK_PAIRS を bash 自身に解釈させて読み、定数と突き合わせる。
 
     どちらか片方を直しても、もう片方が古いまま実配置と食い違う。bash に解釈させる読み方は
@@ -213,7 +201,7 @@ def test_shim_の置き場が配布先と一致する() -> None:
     pairs = bash_symlink_pairs()
     assert pairs, "SYMLINK_PAIRS を 1 件も読めていない"
 
-    expected = guard_resolve.DEFAULT_SHIM_PATH.removeprefix("~/")
+    expected = default.removeprefix("~/")
     targets = [line.split("|", 1)[1] for line in pairs if "|" in line]
     assert expected in targets
 

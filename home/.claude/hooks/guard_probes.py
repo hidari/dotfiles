@@ -62,15 +62,16 @@ def probe_apm() -> ProbeResult:
     手当ての文面と、原因 2 通りのどちらを選ぶかは guard_resolve が持つ。強制層の deny も同じ
     ものを使う。
     """
-    if guard_resolve.shim_resolves():
+    shim = guard_resolve.apm_shim_path()
+    if guard_resolve.resolves_to("apm", shim):
         return ProbeResult(healthy=True)
     return ProbeResult(
         healthy=False,
         detail=(
-            f"PATH 上の apm が {guard_resolve.shim_path()} へ解決されないため、apm ガードは"
+            f"PATH 上の apm が {shim} へ解決されないため、apm ガードは"
             "横取りしていない。フックが自力で捕まえる形 (素の apm / 絶対パス / PATH の一時"
             "差し替え) は deny されるが、包み込みや変数間接や xargs の形は無音で素通りする。"
-            f"{guard_resolve.apm_remedy()}"
+            f"{guard_resolve.remedy(shim)}"
         ),
     )
 
