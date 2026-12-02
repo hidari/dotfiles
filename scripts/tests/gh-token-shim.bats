@@ -10,6 +10,14 @@ bats_require_minimum_version 1.5.0
 LIB="$REPO_ROOT/scripts/gh-token-shim/lib.sh"
 SHIM_SOURCE="$REPO_ROOT/scripts/gh-token-shim/gh"
 
+# shim を起動する前に外す環境変数。呼び手の環境に残っていると shim の分岐が変わる。
+# - トークン類: 手順 1 に当たり、実トークンが偽の gh の出力としてテストのログへ出る
+# - GH_REPO と GIT_DIR / GIT_WORK_TREE: 持ち主の解決が呼び手の環境や実リポジトリへ逸れる
+# - GH_CONFIG_DIR: 手順 1.5 でトークンを載せない経路へ逸れる。XDG_CONFIG_HOME は既定の場所を変える
+# - SHELLOPTS: xtrace が export されていると、トークンを付けて exec する行が値ごと stderr へ出る
+SHIM_CLEAN_ENV=(-u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE
+    -u SHELLOPTS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME)
+
 setup() {
     # shellcheck source=/dev/null
     source "$LIB"
@@ -123,10 +131,7 @@ init_acme_repo() {
 }
 
 # shim を PATH 先頭に置いて /bin/bash (macOS では 3.2) から起動する。
-# - 環境のトークン類は必ず外す。残っていると手順1に当たり、実トークンが偽の gh の
-#   出力としてテストのログへ出る。
-# - GH_CONFIG_DIR と XDG_CONFIG_HOME も外す。GH_CONFIG_DIR が残っていると手順 1.5 で
-#   トークンを載せない経路へ逸れ、XDG_CONFIG_HOME が残っていると既定の場所が呼び手の環境で変わる。
+# - 呼び手の環境の変数は SHIM_CLEAN_ENV のとおり必ず外す (理由はその定義の上)。
 # - cwd は必ず明示する。bats の既定の cwd はこのリポジトリで、実物の origin を持つ。
 # - CPU 時間を縛るのは、自分自身の再実行が無限再帰として現れるため。
 # shim へ渡す環境は SHIM_ENV に、設定の場所は SHIM_CONF に入れてから呼ぶ。
@@ -145,8 +150,7 @@ run_shim() {
     local conf_env=()
     if [ -n "$SHIM_CONF" ]; then conf_env=("GH_TOKEN_SHIM_CONFIG=$SHIM_CONF"); fi
 
-    run "${SHIM_RUN_OPTS[@]}" --separate-stderr env -u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE \
-        -u GH_TOKEN_SHIM_CONFIG -u SHELLOPTS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME \
+    run "${SHIM_RUN_OPTS[@]}" --separate-stderr env "${SHIM_CLEAN_ENV[@]}" -u GH_TOKEN_SHIM_CONFIG \
         HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
         "${conf_env[@]}" "${SHIM_ENV[@]}" \
         /bin/bash -c '
@@ -2172,8 +2176,7 @@ _write_config() {
 @test "shim: run as a bare file name from its own directory still finds lib.sh" {
     # bash gh の形では BASH_SOURCE にスラッシュが無い。PATH に shim は無いので、
     # run_shim の配線の検査は通さずに直接起動する
-    run --separate-stderr env -u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE \
-        -u SHELLOPTS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
+    run --separate-stderr env "${SHIM_CLEAN_ENV[@]}" HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
         GH_TOKEN_SHIM_CONFIG="$SHIM_CONF" PATH="$FAKE_DIR:/usr/bin:/bin" \
         /bin/bash -c 'cd "$GHTS_TEST_SHIM_DIR" && exec /bin/bash gh pr list -R acme/x'
 
