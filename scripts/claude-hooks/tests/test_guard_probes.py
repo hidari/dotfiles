@@ -67,8 +67,8 @@ def test_shim_は配置済みで_PATH_に載っていなければ起動元のシ
     assert guard_resolve.shim_resolves() is False
     result = guard_probes.probe_apm()
     assert result.healthy is False
-    assert guard_resolve.APM_REMEDY_STALE_SHELL in result.detail
-    assert guard_resolve.APM_REMEDY_MISSING_SHIM not in result.detail
+    assert guard_resolve.REMEDY_STALE_SHELL in result.detail
+    assert guard_resolve.REMEDY_MISSING_SHIM not in result.detail
 
 
 def test_shim_が未配置なら配置からやり直すよう告げる(
@@ -81,8 +81,8 @@ def test_shim_が未配置なら配置からやり直すよう告げる(
     assert guard_resolve.shim_exists() is False
     result = guard_probes.probe_apm()
     assert result.healthy is False
-    assert guard_resolve.APM_REMEDY_MISSING_SHIM in result.detail
-    assert guard_resolve.APM_REMEDY_STALE_SHELL not in result.detail
+    assert guard_resolve.REMEDY_MISSING_SHIM in result.detail
+    assert guard_resolve.REMEDY_STALE_SHELL not in result.detail
 
 
 def test_辿れない_symlink_の_shim_は未配置として扱う(
@@ -101,7 +101,7 @@ def test_辿れない_symlink_の_shim_は未配置として扱う(
 
     assert shim.is_symlink()
     assert guard_resolve.shim_exists() is False
-    assert guard_resolve.APM_REMEDY_MISSING_SHIM in guard_probes.probe_apm().detail
+    assert guard_resolve.REMEDY_MISSING_SHIM in guard_probes.probe_apm().detail
 
 
 def test_PATH_に_apm_が無ければ沈黙(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -112,6 +112,95 @@ def test_PATH_に_apm_が無ければ沈黙(tmp_path: Path, monkeypatch: pytest.
 
     assert guard_resolve.shim_resolves() is False
     assert guard_probes.probe_apm().healthy is False
+
+
+def _executable(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
+def test_gh_の_shim_へ解決すれば健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    shim = _executable(tmp_path / "libexec" / "gh")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "gh").symlink_to(shim)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    monkeypatch.setenv("GH_TOKEN_SHIM_PATH", str(shim))
+
+    result = guard_probes.probe_gh_token_shim()
+
+    assert result.healthy is True
+    assert result.detail == ""
+
+
+def test_gh_の_shim_が配置済みで_PATH_に無ければ起動元のシェルを告げる(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-12-02 に実際に起きた状態。
+
+    shim を PATH へ足す行より前から生きていたシェルで Claude Code を起動すると、gh は素の
+    実体へ解決され、未ログインの認証エラーとして別の顔で表に出る。
+    """
+    shim = _executable(tmp_path / "libexec" / "gh")
+    _executable(tmp_path / "bin" / "gh")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    monkeypatch.setenv("GH_TOKEN_SHIM_PATH", str(shim))
+
+    result = guard_probes.probe_gh_token_shim()
+
+    assert result.healthy is False
+    assert f"PATH 上の gh が {shim} へ解決されない" in result.detail
+    assert guard_resolve.REMEDY_STALE_SHELL in result.detail
+    assert guard_resolve.REMEDY_MISSING_SHIM not in result.detail
+
+
+def test_gh_の_shim_が未配置なら配置からやり直すよう告げる(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _executable(tmp_path / "bin" / "gh")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    monkeypatch.setenv("GH_TOKEN_SHIM_PATH", str(tmp_path / "nonexistent" / "gh"))
+
+    result = guard_probes.probe_gh_token_shim()
+
+    assert result.healthy is False
+    assert guard_resolve.REMEDY_MISSING_SHIM in result.detail
+    assert guard_resolve.REMEDY_STALE_SHELL not in result.detail
+
+
+@pytest.mark.parametrize("guarded", ["apm", "gh"])
+def test_片方の_shim_だけが効いているときは他方だけが沈黙する(
+    guarded: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """コマンド名の取り違えを見る。gh 単独のテストだと which("apm") を引いていても緑になる。"""
+    shims = {
+        "apm": _executable(tmp_path / "libexec" / "apm"),
+        "gh": _executable(tmp_path / "libexec" / "gh"),
+    }
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name, shim in shims.items():
+        if name == guarded:
+            (bin_dir / name).symlink_to(shim)
+        else:
+            _executable(bin_dir / name)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    monkeypatch.setenv("APM_INSTALL_GUARD_SHIM", str(shims["apm"]))
+    monkeypatch.setenv("GH_TOKEN_SHIM_PATH", str(shims["gh"]))
+
+    healthy = {
+        "apm": guard_probes.probe_apm().healthy,
+        "gh": guard_probes.probe_gh_token_shim().healthy,
+    }
+
+    assert healthy == {"apm": guarded == "apm", "gh": guarded == "gh"}
+
+
+def test_gh_の_shim_の置き場が配布先と一致する() -> None:
+    targets = [line.split("|", 1)[1] for line in bash_symlink_pairs() if "|" in line]
+    assert guard_resolve.GH_SHIM_PATH.removeprefix("~/") in targets
 
 
 def test_shim_の置き場が配布先と一致する() -> None:
@@ -136,7 +225,7 @@ def test_登録簿は名前と関数の組を持つ() -> None:
     持つ表現のほうが集合より強く、両方を別のテストで持つと片方が完全に包含される側になるため。
     """
     names = [name for name, _ in guard_probes.PROBES]
-    assert names == ["apm", "private-ops", "task-list-id", "node-security"]
+    assert names == ["apm", "gh-token-shim", "private-ops", "task-list-id", "node-security"]
     for _, probe in guard_probes.PROBES:
         assert callable(probe)
 

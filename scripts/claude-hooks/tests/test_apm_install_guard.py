@@ -816,8 +816,8 @@ def test_missing_shim_reason_names_the_expected_location(tmp_path: Path) -> None
     )
 
     assert str(missing) in reason(proc)
-    assert guard_resolve.APM_REMEDY_MISSING_SHIM in reason(proc)
-    assert guard_resolve.APM_REMEDY_STALE_SHELL not in reason(proc)
+    assert guard_resolve.REMEDY_MISSING_SHIM in reason(proc)
+    assert guard_resolve.REMEDY_STALE_SHELL not in reason(proc)
 
 
 def test_placed_shim_reason_points_at_the_launching_shell(tmp_path: Path) -> None:
@@ -841,8 +841,8 @@ def test_placed_shim_reason_points_at_the_launching_shell(tmp_path: Path) -> Non
     )
 
     assert decision(proc) == "deny"
-    assert guard_resolve.APM_REMEDY_STALE_SHELL in reason(proc)
-    assert guard_resolve.APM_REMEDY_MISSING_SHIM not in reason(proc)
+    assert guard_resolve.REMEDY_STALE_SHELL in reason(proc)
+    assert guard_resolve.REMEDY_MISSING_SHIM not in reason(proc)
 
 
 def test_readonly_subcommand_does_not_need_the_shim(tmp_path: Path) -> None:

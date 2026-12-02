@@ -75,6 +75,26 @@ def probe_apm() -> ProbeResult:
     )
 
 
+def probe_gh_token_shim() -> ProbeResult:
+    """gh が持ち主ごとのトークンを選ぶ shim を通るか。
+
+    通らなければ gh は素の実体へ解決され、未ログインの認証エラーとして別の顔で表に出る。
+    原因と手当ては probe_apm と同じ (guard_resolve.remedy が選ぶ)。
+    """
+    shim = guard_resolve.gh_shim_path()
+    if guard_resolve.resolves_to("gh", shim):
+        return ProbeResult(healthy=True)
+    return ProbeResult(
+        healthy=False,
+        detail=(
+            f"PATH 上の gh が {shim} へ解決されないため、gh は持ち主ごとのトークンを通らず"
+            "未ログインの認証エラーで落ちる。公開範囲の判定のように gh の結果で分岐する手順は、"
+            "その失敗を判定の値と取り違えないこと。"
+            f"{guard_resolve.remedy(shim)}"
+        ),
+    )
+
+
 def _project_root() -> Path | None:
     """フックから見た作業ツリーの根。決められなければ None。
 
@@ -328,6 +348,7 @@ def probe_node_security(now: float | None = None) -> ProbeResult:
 # 落ちたときにも名前が要るためである。名前が無いと「検査できなかった」を報告できない。
 PROBES: tuple[tuple[str, Callable[[], ProbeResult]], ...] = (
     ("apm", probe_apm),
+    ("gh-token-shim", probe_gh_token_shim),
     ("private-ops", probe_private_ops),
     ("task-list-id", probe_task_list_id),
     ("node-security", probe_node_security),
