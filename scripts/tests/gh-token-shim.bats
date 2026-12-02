@@ -55,6 +55,7 @@ set +x
     esac
     printf 'GH_TOKEN=[%s]\n' "${GH_TOKEN-<unset>}"
     printf 'GITHUB_TOKEN=[%s]\n' "${GITHUB_TOKEN-<unset>}"
+    printf 'GH_CONFIG_DIR=[%s]\n' "${GH_CONFIG_DIR-<unset>}"
     for a in "$@"; do printf 'ARG=[%s]\n' "$a"; done
 } | tee -a "$GHTS_TEST_LOG/gh.log"
 # 受け取った stdin をバイトのまま残す (shim が本文を読んでから渡し直す経路の検査用)
@@ -143,7 +144,7 @@ run_shim() {
     if [ -n "$SHIM_CONF" ]; then conf_env=("GH_TOKEN_SHIM_CONFIG=$SHIM_CONF"); fi
 
     run "${SHIM_RUN_OPTS[@]}" --separate-stderr env -u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE \
-        -u GH_TOKEN_SHIM_CONFIG -u SHELLOPTS \
+        -u GH_TOKEN_SHIM_CONFIG -u SHELLOPTS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME \
         HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
         "${conf_env[@]}" "${SHIM_ENV[@]}" \
         /bin/bash -c '
@@ -1264,6 +1265,81 @@ _write_config() {
     assert_gh_ran_with_token "tok-read-acme"
 }
 
+# --- 手順 1.5: 既定でない GH_CONFIG_DIR はトークンを載せずに通す ---
+# 呼び手が資格情報の置き場を自分で決めた形。持ち主のトークンを載せると gh は GH_TOKEN を
+# 優先するので、別のアカウントのつもりの操作が持ち主として走る。
+
+@test "shim: a non-default GH_CONFIG_DIR passes through without a token, even for a write" {
+    init_acme_repo
+    SHIM_ENV=("GH_CONFIG_DIR=$BATS_TEST_TMPDIR/other-account")
+
+    run_shim "$SHIM_REPO" pr merge 3
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "<unset>"
+    assert_contains "$output" "GH_CONFIG_DIR=[$BATS_TEST_TMPDIR/other-account]"
+    assert_contains "$output" "ARG=[merge]"
+    assert_not_called security op git
+}
+
+@test "shim: a non-default GH_CONFIG_DIR passes through before the config is read" {
+    SHIM_CONF="$BATS_TEST_TMPDIR/missing.conf"
+    SHIM_ENV=("GH_CONFIG_DIR=$BATS_TEST_TMPDIR/other-account")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "<unset>"
+}
+
+@test "shim: GH_CONFIG_DIR naming the default directory keeps the token" {
+    SHIM_ENV=("GH_CONFIG_DIR=$SHIM_HOME/.config/gh/")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
+@test "shim: GH_CONFIG_DIR reaching the default directory through a symlink keeps the token" {
+    mkdir -p "$SHIM_HOME/.config/gh"
+    ln -s "$SHIM_HOME/.config/gh" "$BATS_TEST_TMPDIR/gh-link"
+    SHIM_ENV=("GH_CONFIG_DIR=$BATS_TEST_TMPDIR/gh-link")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
+@test "shim: the default directory follows XDG_CONFIG_HOME like gh does" {
+    SHIM_ENV=("XDG_CONFIG_HOME=$BATS_TEST_TMPDIR/xdg" "GH_CONFIG_DIR=$BATS_TEST_TMPDIR/xdg/gh")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
+@test "shim: under XDG_CONFIG_HOME the home directory path is not the default" {
+    SHIM_ENV=("XDG_CONFIG_HOME=$BATS_TEST_TMPDIR/xdg" "GH_CONFIG_DIR=$SHIM_HOME/.config/gh")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "<unset>"
+    assert_not_called security op
+}
+
+@test "shim: an empty GH_CONFIG_DIR counts as unset" {
+    SHIM_ENV=(GH_CONFIG_DIR=)
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
 # --- 手順 2: none はトークンなしで委譲する ---
 
 @test "shim: --version is delegated without a config and without reading a token" {
@@ -2088,7 +2164,7 @@ _write_config() {
     # bash gh の形では BASH_SOURCE にスラッシュが無い。PATH に shim は無いので、
     # run_shim の配線の検査は通さずに直接起動する
     run --separate-stderr env -u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE \
-        -u SHELLOPTS HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
+        -u SHELLOPTS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
         GH_TOKEN_SHIM_CONFIG="$SHIM_CONF" PATH="$FAKE_DIR:/usr/bin:/bin" \
         /bin/bash -c 'cd "$GHTS_TEST_SHIM_DIR" && exec /bin/bash gh pr list -R acme/x'
 
