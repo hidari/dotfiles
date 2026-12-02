@@ -62,6 +62,13 @@ dotfiles で確かめたこと: skill の frontmatter スキーマは `parent` /
 - dotfiles で確かめたこと (2026-11-30、worktree 04db704): worktree の配布の写し (追跡外) の in-repo-issue の SKILL.md は、C.3 の255〜256行目でファイルの中の箱 (`[ ]` と `[x]`) を数え、269〜270行目で未チェックが0なら Phase D を実行すると書いている。箱になっていない追記の文は判定に入らない。181行目からの Phase B は、追記の節を足すときに追記先のタスクへ箱を足すことには触れていない
 - 仕分けたセッションの解釈: 同じまとめの、文書向けに読み替えた simplify のレーンが見つけた「調査の Issue を閉じるとスナップショットにしか残らない決定」は、この穴と同じ面 (追記の行き先がタスクの箱に載らない) から出たものと読める (推定)。その件は「pre-merge-quality-gate: docs だけの差分で simplify の観点を読み替える」節に置いた
 
+### in-repo-issue: PR 本文の散文に書いた Closes の否定文を C.1 が抽出する
+
+- 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。PR 本文に「Closes <ID> は書かない」と散文で書くと、in-repo-issue の C.1 の抽出 (キーワードの直後の塊) にそのまま当たり、閉じないつもりの Issue を merge 後に閉じる。書く前に抽出のパターンを本文へ当てて0件を見て気づいた (実測)
+- 報告者の提案: in-repo-issue の PR / コミット規約に、本文の散文で `Closes <ID>` の形を否定文として書いても抽出されることを Red flags として足す。根拠は上の項の件 (実測)
+- dotfiles で確かめたこと (2026-12-02、agentic-coding-tools の e1720e6 の写し): main の作業ツリーにある配布の写し (追跡外) の in-repo-issue の SKILL.md の、C.1 の grep と sed の2段をそのまま文字列に当てた。`この PR では Closes ISSUE-12 は書かない` からは `ISSUE-12` が抽出され、規約どおりの `Closes ISSUE-12` と同じ値になった。山括弧の雛形のままの `Closes <ID> は書かない` (識別子に数字が無い) と、キーワードを含まない `関連する Issue (閉じない)` は0件だった。C.3 から後は回していない。写しが e1720e6 と一致するかは確かめておらず、見たのは home/apm.lock.yaml がこの SHA を指していることだけ。SKILL.md の C.1 の「パターンは識別子の形そのものを持たない」項は `Fixes 2 つある` のような散文も拾うと書くが、実在しない識別子なので C.3 の「見つからない」分岐で no-op になる例としてで、実在する識別子を否定文で書いた形には触れていない。「PR / コミット規約」節は、キーワードを含んでいても0件になる書き方と識別子でない塊を拾う書き方の両方が出ると書くが、否定文の例は無い。Red flags の表に Closes を扱う行は無い。`git grep` で docs/issues と home/.claude を引くと「否定文」は0件、「Closes」は docs/issues で32件 (ISSUE-52 など) だった。対照の「ISSUE-97」は docs/issues で53件に当たった
+- 仕分けたセッションの解釈: 報告は C.1 が実在の識別子を拾いすぎる側の形で、ISSUE-52 の「直すときに一緒に見る箇所」節が書く抽出しすぎ (本文中の無関係な数字を拾う) と同じ向き。ISSUE-52 は抽出しすぎが「存在しない Issue」のログとして現れることを前提にしていて、こちらは実在する Issue に当たるのでそのログは出ない。ISSUE-52 の「装飾の `*` が C.3 の検索でグロブとして働く」節が分岐から読んだとおりなら、当たった Issue はタスクが全部 `[x]` なら閉じ、未完のタスクがあれば status が in_progress へ書き換わる (推定。C.3 は回していない)
+
 ### session-handoff: 実行中の subagent はセッションを越えて resume できない
 
 報告 (実測): subagent の agent id は前のセッションの中のプロセスにしか届かず、新しいセッションの一覧には出ない。引き継ぎ書に「同じ implementer を resume する」と書いても使えない。報告元は、作業木の未コミットの変更をコントローラが全文読み、テストとゲートを回してから wip でコミットし、残り (変異注入と報告) だけを新しい subagent に渡した。復元先が HEAD になるので変異の復元も安全になった。
@@ -177,6 +184,12 @@ dotfiles で確かめたこと (2026-10-23): 同じ日に、別のリポジト�
 ### commit-and-pr-message: --target-private で人名の層まで外れる
 
 - 2026-11-23の仕分けで、別のリポジトリから届いた。コミット本文の漏洩検査を、送り先が PRIVATE のときの `--target-private` 付きで通した (実測)。反証役が「同じ観点の見落とし」として、まだ push していない前のコミットのメッセージに顧客の実名が入っているのを拾った。レーンは追跡ファイルの差分しか見ておらず、コミットメッセージは誰の担当でもなかった (実測)。送り先が PRIVATE だと漏洩検査の禁止語の層が外れるので、顧客の実名を含むコミット本文と追跡ファイルの追記が rc=0で通った。グローバルの規範は公開範囲を問わず実名を禁じているのに、機械の層は PRIVATE で実名を見ない。この食い違いは、PRIVATE のリポジトリで顧客名をメモ代わりに書く習慣があると毎回すり抜ける (実測)。報告者の提案: pre-merge-quality-gate の観点に「ブランチのコミットメッセージ (`git log <base>..HEAD --format=%B`) を読む」を足すか、commit-and-pr-message の `--target-private` でも人名に当たる層 (顧客名の禁止語など) は外さない。実名の禁止は公開範囲を問わないので、層2を一律に外すと規範より緩くなる (実測)
+
+### commit-and-pr-message: 公開範囲の判定と --target-private の付け外しを1つのコマンドで結ぶ
+
+- 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。報告者の提案: commit-and-pr-message skill の「送る前の検査」の例を、公開範囲の判定と `--target-private` の付け外しを1つのコマンドで結ぶ形 (変数に取り、PRIVATE と一致したときだけ付ける) にする。根拠は「効かなかったこと」の1件目 (実測)。根拠の報告は、公開範囲の判定コマンドが認証エラー (gh の token の shim が PATH に無い) で失敗したのに `--target-private` を付けてしまった件で、ISSUE-97 の再発見の節の「判定のコマンドが失敗したのに、その出力を結果の値として読むこと」で始まる項の子に置いた
+- dotfiles で確かめたこと (2026-12-02): この skill の SKILL.md は apm で配られ、dotfiles の追跡下には無い (`home/.claude/skills/` は ignore されている)。手元に配られた写しの「送る前の検査」節は、判定のコマンド (`gh repo view --json visibility --jq .visibility`) と入口の呼び出しを別のコードブロックで示し、「結果が `PRIVATE` のときだけ、入口のファイルの前に `--target-private` を置く。`PUBLIC`、`INTERNAL`、コマンドの失敗、空の出力では付けない」と散文で書いている。失敗では付けないことは既に書かれていて、判定の値を変数に取って同じコマンドの中で付け外しする例は無い。origin/main で `git grep` を `target-private` で引くと、当たるのはこの上の節の見出しと項の2件だけだった (対照の `ISSUE-97` は53件)
+- 仕分けたセッションの解釈: 提案は、散文の条件 (失敗では付けない) を人が別のコマンドの結果と結ぶ形から、条件をコマンドの中に入れる形へ移すもの。判定の失敗のまま付けると禁止語の層が外れる側へ倒れるので、提案の形は失敗を付けない側に固定する。上の「--target-private で人名の層まで外れる」節と同じく、`--target-private` が禁止語の層を外す作りに触る
 
 ### git-branch-switcher: リモートの追跡ブランチから切ったときの upstream
 
@@ -368,6 +381,8 @@ dotfiles で確かめたこと (2026-10-31): `home/apm.yml` は ast-grep-practic
 - [ ] 2026-11-27に立てた「in-repo-issue: Phase D で複数の Issue を同じブランチで閉じる」節と「in-repo-issue: A.2 の prefix の除外とプロジェクトの命名規約」節、と同じ日に既存の節へ足した項目 (simplify を読み取り専用にする節の子、レーンの読了の量の節の子、superpowers の subagent-driven-development の節の項) を agentic-coding-tools へ渡すか決める
 - [ ] 2026-11-30に立てた「in-repo-issue: 追記の節にしかない穴と C.3 の自動クローズ」節、「pre-merge-quality-gate: docs だけの差分で simplify の観点を読み替える」節、「git-branch-switcher: リモートの追跡ブランチから切ったときの upstream」節と、同じ日に既存の節へ足した項目 (レーンの読了の量の節の子、superpowers の subagent-driven-development の節の項) を agentic-coding-tools へ渡すか決める
 - [ ] 2026-12-01に立てた「session-handoff: 進行中の /goal の本文を逐語で写す」節を agentic-coding-tools へ渡すか決める
+- [ ] 2026-12-02に立てた「in-repo-issue: PR 本文の散文に書いた Closes の否定文を C.1 が抽出する」節を agentic-coding-tools へ渡すか決める
+- [ ] 2026-12-02に立てた「commit-and-pr-message: 公開範囲の判定と --target-private の付け外しを1つのコマンドで結ぶ」節を agentic-coding-tools へ渡すか決める
 
 ## 関連
 

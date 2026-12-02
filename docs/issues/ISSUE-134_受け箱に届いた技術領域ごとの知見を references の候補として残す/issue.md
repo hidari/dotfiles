@@ -40,6 +40,9 @@ status: open
 - invocation logs を有効にした検証環境へダミーの値を送ると、Authorization と Cookie と名前に token を含む独自ヘッダは伏せられたが、発信元の IP (x-real-ip / cf-connecting-ip)、位置の項目 (緯度経度・郵便番号・都市)、クエリ文字列を含む URL 全体は残った。Access の service token のヘッダは Worker まで届かず、cf-access-jwt-assertion は伏せられた (実測)
 - 報告者の提案: invocation logs を有効にする前に、記録されるものを確かめる手順を置く。位置や IP を守る対象にするプロダクトでは切る理由になる
 - Workers Logs は Worker が console に書いた行のすべてに、その要求の URL をクエリごとメタデータで足す。起動ログを切ると IP・User-Agent・位置の項目は付かなくなるが URL は残るので、クエリの付いた要求ではログを書かない形で閉じた (実測)
+  - 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。成功の陽性対照を Cloudflare Workers Logs の telemetry query API で取ろうとした (実測)。呼び出しログ (invocation logs) を切った Workers Logs には、成功した呼び出し (Durable Object の alarm を含む) の事象が1件も残らない。残るのは console のエラーと警告と例外だけなので、「outcome が ok の alarm が1件以上」という陽性対照は構造的に作れない (実測)
+  - dotfiles で確かめたこと (2026-12-02、origin/main 9d5e5e2): `git grep` で docs/issues を引くと「invocation logs」は3件 (この節の2件と ISSUE-134-decisions.md の K134-012 の1件)、「呼び出しログ」は1件でこの節に当たった。「呼び出しログ」の1件はこの節の workers-rs の項で、「呼び出しログが無効の構成は確かめている途中」と書いている
+  - 仕分けたセッションの解釈: 親の項は起動ログを切ると IP・User-Agent・位置の項目が付かなくなることを書いていて、こちらは同じく切った構成で成功の事象そのものが残らない点。workers-rs の項が確かめている途中とした構成で残る種類 (console のエラーと警告と例外) を書いた形と読める (同じリポジトリかは分からない)。同じまとめの、陽性対照を設計する前に経路が成功を記録するかを確かめる教訓と提案は ISSUE-133 の「観測」節の、空のダッシュボードを読む前に何が記録される設定かを確かめる項の子に置いた
 - 報告者の提案: 利用者のデータを残さない方針では、「何を書くか」に加えて「どの要求で行を作るか」を決める
 - workers-rs の Worker で fetch が Err を返すと crate がエラーのログにして500を返し、panic! は「runtime canceled ... hung」と、ファイルと行番号つきの Rust の panic の行と、関数名つきの wasm の stack trace として写る。Durable Object の alarm と hibernation の WebSocket ハンドラの Err は type=exception で trigger つきで写る (実測。呼び出しログが無効の構成は確かめている途中)
 - workers.dev が 404 と error code 1042 を返すことを「本番の Worker の workers.dev が閉じている」の確認に使っていたが、同じサブドメインで存在しない Worker の名前を叩いても同じ 404 / 1042 が返った。届かないことの証拠にはなるが、Worker が在ることや新しい版が載ったことの証拠にはならないので、版は deploy のログの Upload と Version ID で別に確かめる (実測)
@@ -462,6 +465,7 @@ status: open
 - 長く放置したあと、Dependabot の Actions の更新3本を1本のブランチにまとめて取り込み、CI の実行を1回に抑えた (実測)
 - ubuntu-latest の移行の告知は、移行がリポジトリに届く前から run に出続ける。実際の OS は Set up job のログの Image: の行で分かるので、直近の run を数えてから版を判断する (実測。告知の開始から9日後でも40本すべて旧イメージ)
   - 2026-11-10の仕分けで、別のリポジトリから、`ubuntu-latest` は2026-10-19から Ubuntu 26へ順に移る (actions/runner-images#14748、deploy の run の notice で告知) という報告が届いた。報告者の提案は、`runs-on: ubuntu-latest` のリポジトリは、Playwright の `install-deps` のように OS のパッケージ名に依存する step が移行の日に落ちうるので、版を1か所で明示して先に26.04で確かめるのを棚卸しに入れること (ドキュメントのみ)。同じ報告で、Ubuntu 26.04には sudo (1.9.17、`/usr/bin/sudo.ws`) と sudo-rs が両方入り、コンテナの既定の `/usr/bin/sudo` は alternatives で sudo-rs を指す。GitHub の runner の readme の sudo の版はパッケージの版で、どちらが `/usr/bin/sudo` かまでは読めない (実測 / ドキュメント)
+  - 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。gh-token-shim 経由で Actions の jobs API が404になる環境で、job の runner の種類は `gh run view --job <id> --log` の Set up job の行 (`Image:`) から読めた (実測)。仕分けたセッションの解釈: 親の項と同じ行を、API で読めないときの代わりの読み口に使った形。404の件そのものは ISSUE-147 の「配置して確かめたこと」節に置いた
 - WarpBuild のランナーは、GitHub App の対象に repo を足し、ランナーのラベルを variable で切り替えれば使えた。job のログの「Runner name」と prehook の行で、どのランナーで走ったかを示せる (実測)
 - workflow_dispatch だけで動く workflow は、merge の前に誰も YAML を検証しない。存在しない job を `needs` に書くと dispatch の時点で workflow ごと拒否され、if や run に残った `needs.<消した job>.*` は空文字として黙って評価される。job を消す変更は、参照先の実在を pytest などで pin しないと merge の後まで見えない (推測。GitHub の挙動はレビューの subagent の読みで、実走はしていない)
 - GitHub の runner の image は apt のミラー3段と `Acquire::http::Timeout 15` を2026-09から持つが、Timeout は無応答にしか効かず、遅いが進んでいる取得からは逃げない (ドキュメント / 実測のログ)
@@ -734,6 +738,9 @@ status: open
 - pg_trgm の類似度を使う検索のテストで、乱数の短い16進の語を fixture にすると、語どうしの trigram の偶然の一致で閾値を越え、約10%の flaky になりうる (近似シミュレーションと実際の失敗1回。実物の PostgreSQL での頻度は未測定)。対照の行が q の一部をそのまま持つときは、q の trigram を増やして底上げの比率を下げる (推測を含む)。仕分けたセッションの解釈: fixture の値の選び方で結果が揺れる型は ISSUE-88 の INS-8 の (b) と同じ族
 - 2026-11-30の仕分けで、別のリポジトリから届いた (届いたのは2026-11-27)。読み取りだけの診断 SQL を、データを書き換える migration の直後の状態 (ハーネスがその migration の直前に fixture を置いて流す位置) に当てると、手で作る fixture より強い「そろった状態」の対照になる。migration と診断で同じ抽出を2回書いているときに、緩すぎる方向の食い違いが0件で出る (実測)。仕分けたセッションの解釈: 対照の状態を手で作らず、本物の migration が作った状態から取る形。検査の作り方としては ISSUE-88 の範囲にも入る
 - 2026-11-30の仕分けで、別のリポジトリから届いた (届いたのは2026-11-27)。PostgreSQL の `begin read only` の中では、一時ビュー (`create temporary view`) も作れない。read only のトランザクションでは、一時表への書き込みは許されても CREATE / ALTER / DROP は全部禁止になる。診断の SQL は1本の CTE にまとめて、行の順を並べ替えのキーで固定した (実測。`cannot execute CREATE VIEW in a read-only transaction` で落ち、CTE は通る)。PostgreSQL の版は報告に書かれていない。dotfiles で確かめたこと (2026-11-30、worktree 04db704): PostgreSQL は手元で回していない。`home/.claude/references/` に `read only`・`read-only`・`postgres` (大文字小文字を区別しない) を含む行は0件で、対照の `Supabase` は `references/host-environment.md` の42行目に当たった
+- 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。DB の読み取りの make ターゲットに psql の `--csv` を付ける引数を足し、出力を別のコマンドで読めるようにした (実測)。psql の `--csv` で受け、見出しの行より前 (`SET` のコマンドタグ) を読み飛ばすと、罫線つきの表を正規表現で読むより壊れにくい。proxy の起動スクリプトが `exec >&2` で全部 stderr に出していたので、stdout へのリダイレクトに混ざらなかった (実測)
+  - dotfiles で確かめたこと (2026-12-02、origin/main 9d5e5e2): docs/issues と home/.claude を `git grep` で引くと、`--csv`・「コマンドタグ」・`exec >&2`・「罫線」は0件で、対照の `psql` は4ファイルの6行に当たった。`rules/testing-practices.md` は、テストから他のスクリプトや設定のデータ構造を検証するときに regex での text-parse を避ける項を持つが、射程はテストで、DB のクライアントの出力を読む話ではない
+  - 仕分けたセッションの解釈: 道具自身が出す機械向けの形で受けて正規表現の読みを避ける点は、ISSUE-134 の「その他のツール」節の `just --dump --dump-format json` の項 (ISSUE-88 の INS-57 と同じ手法) と同じ向きで、対象が DB のクライアントの出力。proxy の起動スクリプトが、この節の本番 DB へ proxy で入る手順の項と同じ種類のものかは報告に書かれていない
 
 ### サーバレスの監視と長く持つ接続
 
@@ -757,6 +764,7 @@ status: open
 - sqlx の query! を変える変異で、backend を権限の狭いロールの DATABASE_URL でオンラインビルドすると、他のクエリの describe が権限不足で落ちる。変異した SQL のキャッシュだけ owner のロールで prepare してオフラインでビルドすると、実行時のロールを変えずに回せる (実測)
 - actix-web 4.x の Logger は、内側の middleware が Err を返すとアクセスログの行を出さないので、middleware が Err(ErrorUnauthorized) で返す401はアクセスログから消える。ログで数えたいなら req.error_response(..) などの応答として返す (ソースの LoggerResponse::poll を読んだ。実行はしていない)
 - Cloud Logging では、Rust の tracing の JSON の行のメッセージが jsonPayload.fields.message に入り、textPayload の条件では一致せず0件になる。0件のとき、必ず当たるはずの過去の行 (時刻を絞った対照) も0件だったので、条件の誤りと分かった (実測)
+  - 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。親の項と同じ JSON の出力では、等級は `jsonPayload.level` に入り、`severity` は大半の行で空だった。サーバレスのコンテナ実行環境のログを `severity>=ERROR` で絞ると0件になり、等級の欄ごとの件数を数えてから絞り直した (実測)。仕分けたセッションの解釈: 親の項はメッセージの欄、こちらは等級の欄で、どちらも欄の置き場が条件と合わずに0件になる形。0件を「見ていない」と読む規範の側の再発見は ISSUE-97 の再発見の節に置いた
 - Rust で型がその trait を実装していないことを、impl の曖昧さで E0283 にして止められる。`const _: () = { ... };` の中で trait ごと作れば同じ型に何度呼んでもぶつからず、テストのモジュールに置くとカバレッジに未到達として数えられない (実測。仕組みの impl を外すと通ることまで確かめ、型の doc が実装しないと書いた trait を一覧に載せると載せ漏れの型が見つかった)
 - rustdoc の警告を CI のゲートに入れるときは --document-private-items を付ける。付けないと非公開の項目の doc のリンク切れが -D warnings でも exit 0で通り、公開しない crate ではゲートが実質何も見ない (実測。付けると unresolved link で exit 101になり、壊したリンクの探針で赤を確かめた)
 - private_intra_doc_links は [workspace.lints.rustdoc] に allow と書けば全 crate で1か所で黙る (各 crate が lints.workspace を継ぐ前提)。--document-private-items でも消えず、broken_intra_doc_links は warn のまま -D warnings で落ちる (実測)
@@ -943,6 +951,12 @@ status: open
 - 2026-11-23の仕分けで、別のリポジトリから届いた。jq で違反の配列を `A + B + (式) as $x | C` のように `+` でつなぐと、`as` の束縛がそれまでの `+` の連なり全体を取り込み、前の違反の和が捨てられて C だけが残る。検査は緑のまま通る。`+ ((式) as $x | C)` と括弧で閉じて直した。fixture の赤の場合を行数まで pin したテストで見つかった (実測)
 - 2026-11-23の仕分けで、別のリポジトリから届いた。GUI の測りで「窓が前面にある」ことを画面収録の許可なしで確かめるために、`lsappinfo front` を0.1秒ごとに記録した (実測)。`lsappinfo info -only name "$(lsappinfo front)"` は許可のダイアログ無しで最前面のアプリの名前を返し、測る回ごとに対象のアプリが前面に来たかの記録に使える (実測)
 - 2026-11-26の仕分けで、別のリポジトリから届いた (届いたのは2026-11-24)。開発モードのデスクトップアプリが自己再起動すると、開発サーバ (UI の配信元) が開発ツールの終了と一緒に止まり、再起動した窓が真っ白になった。本番のビルドは UI を同梱するので起きない。実機の確認の手順では、自己再起動の後の画面を見るなら本番のビルドを使う必要がある (実測)。仕分けたセッションの解釈: 報告はデスクトップアプリのフレームワークの名前を書いていないので、特定のフレームワークの節ではなくここに置いた
+- 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。`op run -- <コマンド>` は shell の関数や alias を呼べない (子プロセスとして exec するため)。関数で包んだコマンドは `op run ... -- zsh -ic <関数名>` で対話の shell に読み込ませて呼ぶ。注入した環境変数はそのまま引き継がれる (実測、Hidari が起動して動作を確認)
+  - dotfiles で確かめたこと (2026-12-02、origin/main 9d5e5e2): docs/issues と home/.claude で `op run` は4ファイルの6行に当たり、どれも `--env-file` の優先順位や 1Password からの注入の話で、関数や alias を呼べない件は無かった。alias と関数の語 (「エイリアス」「シェルの関数」「関数.*(exec|子プロセス)」) で引いた当たりにも op の件は無かった
+  - 仕分けたセッションの解釈: この節の `op run --env-file` の項とは別の面。`zsh -ic` は ISSUE-69 で、Bash ツールのシェルと対話の zsh で PATH の版が違う件の確かめに出てくる
+- 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。ある外部の HTTP API は、id で引く呼び出しの「無い」を404、一覧の絞り込みの引数の値が無いのを400で返し分ける。SDK の HTTP クライアントは400を WARN として出すので、アプリがエラーの code (資源が無いことを表す値) で正しく受けていても、ログだけでは失敗に見える (実測)
+  - dotfiles で確かめたこと (2026-12-02、origin/main 9d5e5e2): docs/issues と home/.claude で、原文の code の値は0件、400と404を同じ行に含む行も0件だった (対照の `ISSUE-97` は docs/issues で53件)
+  - 仕分けたセッションの解釈: ステータスの数字や見え方ではなく本文の code で見分ける点は、ISSUE-97 の再発見の節の「401や404のステータスの数字だけでは拒否の層を区別できず」で始まる項と同じ向き。新しいのは、呼ぶ側の SDK のログの等級が、アプリが受けて処理した応答を失敗に見せる点
 
 ### 地理データの処理 (osmium)
 
