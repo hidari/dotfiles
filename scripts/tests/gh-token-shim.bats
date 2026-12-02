@@ -125,6 +125,8 @@ init_acme_repo() {
 # shim を PATH 先頭に置いて /bin/bash (macOS では 3.2) から起動する。
 # - 環境のトークン類は必ず外す。残っていると手順1に当たり、実トークンが偽の gh の
 #   出力としてテストのログへ出る。
+# - GH_CONFIG_DIR と XDG_CONFIG_HOME も外す。GH_CONFIG_DIR が残っていると手順 1.5 で
+#   トークンを載せない経路へ逸れ、XDG_CONFIG_HOME が残っていると既定の場所が呼び手の環境で変わる。
 # - cwd は必ず明示する。bats の既定の cwd はこのリポジトリで、実物の origin を持つ。
 # - CPU 時間を縛るのは、自分自身の再実行が無限再帰として現れるため。
 # shim へ渡す環境は SHIM_ENV に、設定の場所は SHIM_CONF に入れてから呼ぶ。
@@ -1266,8 +1268,6 @@ _write_config() {
 }
 
 # --- 手順 1.5: 既定でない GH_CONFIG_DIR はトークンを載せずに通す ---
-# 呼び手が資格情報の置き場を自分で決めた形。持ち主のトークンを載せると gh は GH_TOKEN を
-# 優先するので、別のアカウントのつもりの操作が持ち主として走る。
 
 @test "shim: a non-default GH_CONFIG_DIR passes through without a token, even for a write" {
     init_acme_repo
@@ -1329,6 +1329,15 @@ _write_config() {
     [ "$status" -eq 0 ]
     assert_gh_ran_with_token "<unset>"
     assert_not_called security op
+}
+
+@test "shim: an empty XDG_CONFIG_HOME counts as unset when finding the default" {
+    SHIM_ENV=("XDG_CONFIG_HOME=" "GH_CONFIG_DIR=$SHIM_HOME/.config/gh")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
 }
 
 @test "shim: an empty GH_CONFIG_DIR counts as unset" {
