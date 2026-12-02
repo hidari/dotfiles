@@ -10,6 +10,14 @@ bats_require_minimum_version 1.5.0
 LIB="$REPO_ROOT/scripts/gh-token-shim/lib.sh"
 SHIM_SOURCE="$REPO_ROOT/scripts/gh-token-shim/gh"
 
+# shim を起動する前に外す環境変数。呼び手の環境に残っていると shim の分岐が変わる。
+# - トークン類: 手順 1 に当たり、実トークンが偽の gh の出力としてテストのログへ出る
+# - GH_REPO と GIT_DIR / GIT_WORK_TREE: 持ち主の解決が呼び手の環境や実リポジトリへ逸れる
+# - GH_CONFIG_DIR: 手順 1.5 でトークンを載せない経路へ逸れる。XDG_CONFIG_HOME は既定の場所を変える
+# - SHELLOPTS: xtrace が export されていると、トークンを付けて exec する行が値ごと stderr へ出る
+SHIM_CLEAN_ENV=(-u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE
+    -u SHELLOPTS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME)
+
 setup() {
     # shellcheck source=/dev/null
     source "$LIB"
@@ -55,6 +63,7 @@ set +x
     esac
     printf 'GH_TOKEN=[%s]\n' "${GH_TOKEN-<unset>}"
     printf 'GITHUB_TOKEN=[%s]\n' "${GITHUB_TOKEN-<unset>}"
+    printf 'GH_CONFIG_DIR=[%s]\n' "${GH_CONFIG_DIR-<unset>}"
     for a in "$@"; do printf 'ARG=[%s]\n' "$a"; done
 } | tee -a "$GHTS_TEST_LOG/gh.log"
 # 受け取った stdin をバイトのまま残す (shim が本文を読んでから渡し直す経路の検査用)
@@ -122,8 +131,7 @@ init_acme_repo() {
 }
 
 # shim を PATH 先頭に置いて /bin/bash (macOS では 3.2) から起動する。
-# - 環境のトークン類は必ず外す。残っていると手順1に当たり、実トークンが偽の gh の
-#   出力としてテストのログへ出る。
+# - 呼び手の環境の変数は SHIM_CLEAN_ENV のとおり必ず外す (理由はその定義の上)。
 # - cwd は必ず明示する。bats の既定の cwd はこのリポジトリで、実物の origin を持つ。
 # - CPU 時間を縛るのは、自分自身の再実行が無限再帰として現れるため。
 # shim へ渡す環境は SHIM_ENV に、設定の場所は SHIM_CONF に入れてから呼ぶ。
@@ -142,8 +150,7 @@ run_shim() {
     local conf_env=()
     if [ -n "$SHIM_CONF" ]; then conf_env=("GH_TOKEN_SHIM_CONFIG=$SHIM_CONF"); fi
 
-    run "${SHIM_RUN_OPTS[@]}" --separate-stderr env -u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE \
-        -u GH_TOKEN_SHIM_CONFIG -u SHELLOPTS \
+    run "${SHIM_RUN_OPTS[@]}" --separate-stderr env "${SHIM_CLEAN_ENV[@]}" -u GH_TOKEN_SHIM_CONFIG \
         HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
         "${conf_env[@]}" "${SHIM_ENV[@]}" \
         /bin/bash -c '
@@ -1264,6 +1271,88 @@ _write_config() {
     assert_gh_ran_with_token "tok-read-acme"
 }
 
+# --- 手順 1.5: 既定でない GH_CONFIG_DIR はトークンを載せずに通す ---
+
+@test "shim: a non-default GH_CONFIG_DIR passes through without a token, even for a write" {
+    init_acme_repo
+    SHIM_ENV=("GH_CONFIG_DIR=$BATS_TEST_TMPDIR/other-account")
+
+    run_shim "$SHIM_REPO" pr merge 3
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "<unset>"
+    assert_contains "$output" "GH_CONFIG_DIR=[$BATS_TEST_TMPDIR/other-account]"
+    assert_contains "$output" "ARG=[merge]"
+    assert_not_called security op git
+}
+
+@test "shim: a non-default GH_CONFIG_DIR passes through before the config is read" {
+    SHIM_CONF="$BATS_TEST_TMPDIR/missing.conf"
+    SHIM_ENV=("GH_CONFIG_DIR=$BATS_TEST_TMPDIR/other-account")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "<unset>"
+}
+
+@test "shim: GH_CONFIG_DIR naming the default directory keeps the token" {
+    SHIM_ENV=("GH_CONFIG_DIR=$SHIM_HOME/.config/gh/")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
+@test "shim: GH_CONFIG_DIR reaching the default directory through a symlink keeps the token" {
+    mkdir -p "$SHIM_HOME/.config/gh"
+    ln -s "$SHIM_HOME/.config/gh" "$BATS_TEST_TMPDIR/gh-link"
+    SHIM_ENV=("GH_CONFIG_DIR=$BATS_TEST_TMPDIR/gh-link")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
+@test "shim: the default directory follows XDG_CONFIG_HOME like gh does" {
+    SHIM_ENV=("XDG_CONFIG_HOME=$BATS_TEST_TMPDIR/xdg" "GH_CONFIG_DIR=$BATS_TEST_TMPDIR/xdg/gh")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
+@test "shim: under XDG_CONFIG_HOME the home directory path is not the default" {
+    SHIM_ENV=("XDG_CONFIG_HOME=$BATS_TEST_TMPDIR/xdg" "GH_CONFIG_DIR=$SHIM_HOME/.config/gh")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "<unset>"
+    assert_not_called security op
+}
+
+@test "shim: an empty XDG_CONFIG_HOME counts as unset when finding the default" {
+    SHIM_ENV=("XDG_CONFIG_HOME=" "GH_CONFIG_DIR=$SHIM_HOME/.config/gh")
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
+@test "shim: an empty GH_CONFIG_DIR counts as unset" {
+    SHIM_ENV=(GH_CONFIG_DIR=)
+
+    run_shim "$SHIM_PLAIN" pr list -R acme/x
+
+    [ "$status" -eq 0 ]
+    assert_gh_ran_with_token "tok-read-acme"
+}
+
 # --- 手順 2: none はトークンなしで委譲する ---
 
 @test "shim: --version is delegated without a config and without reading a token" {
@@ -2087,8 +2176,7 @@ _write_config() {
 @test "shim: run as a bare file name from its own directory still finds lib.sh" {
     # bash gh の形では BASH_SOURCE にスラッシュが無い。PATH に shim は無いので、
     # run_shim の配線の検査は通さずに直接起動する
-    run --separate-stderr env -u GH_TOKEN -u GITHUB_TOKEN -u GH_REPO -u GIT_DIR -u GIT_WORK_TREE \
-        -u SHELLOPTS HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
+    run --separate-stderr env "${SHIM_CLEAN_ENV[@]}" HOME="$SHIM_HOME" GHTS_TEST_SHIM_DIR="$SHIM_DIR" GHTS_TEST_LOG="$SHIM_LOG" \
         GH_TOKEN_SHIM_CONFIG="$SHIM_CONF" PATH="$FAKE_DIR:/usr/bin:/bin" \
         /bin/bash -c 'cd "$GHTS_TEST_SHIM_DIR" && exec /bin/bash gh pr list -R acme/x'
 

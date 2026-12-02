@@ -111,6 +111,26 @@ if [ -n "${GH_TOKEN:-}" ] || [ -n "${GITHUB_TOKEN:-}" ]; then
     exec "$real_gh" "$@"
 fi
 
+# --- 手順 1.5: 既定でない GH_CONFIG_DIR は、トークンを載せずに委譲する ---
+# 呼び手が資格情報の置き場を自分で決めた形で、手順 1 と同じ扱いにする。持ち主のトークンを
+# 載せると gh は GH_TOKEN を設定より優先するので、別のアカウントのつもりの操作が持ち主として
+# 走る。既定の場所は gh 自身の解決 (XDG_CONFIG_HOME があればその下、無ければ ~/.config) に
+# 合わせ、空の値は gh と同じく未設定とみなす (GH_TOKEN の優先と合わせて gh 2.102.0 で確認)。
+# GH_CONFIG_DIR の末尾のスラッシュは落として比べ、文字列が違っても両方が実在して同じ実体を
+# 指すとき (symlink など) は既定として扱う。
+if [ -n "${GH_CONFIG_DIR:-}" ]; then
+    default_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/gh"
+    given_config_dir=$GH_CONFIG_DIR
+    while [ "${given_config_dir%/}" != "$given_config_dir" ]; do
+        given_config_dir=${given_config_dir%/}
+    done
+    if [ "$given_config_dir" != "$default_config_dir" ] &&
+        ! [ "$given_config_dir" -ef "$default_config_dir" ]; then
+        resolve_real_gh
+        exec "$real_gh" "$@"
+    fi
+fi
+
 if [ ! -r "$self_dir/lib.sh" ]; then
     die "cannot read $self_dir/lib.sh; refusing to run gh"
 fi
