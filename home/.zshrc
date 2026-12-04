@@ -440,10 +440,3 @@ export PATH="$HOME/.local/libexec/apm-guard:$PATH"
 # 本物の gh より後ろへ落ちると一度も横取りできない。
 # 実体は scripts/gh-token-shim/gh で、bootstrap の SYMLINK_PAIRS が張る。
 export PATH="$HOME/.local/libexec/gh-token-shim:$PATH"
-
-# tirith (ターミナルのセキュリティツール)
-# init が返すのは PATH ではなく zsh フックの source なので、path 配列 (このファイル上部)
-# には入らない。tirith 本体は Homebrew 管理で /opt/homebrew/bin に入り、そこは path 配列の
-# 先頭にあるため mise activate との前後は問わない。未インストールのマシンで
-# command not found を出さないよう、command -v で存在確認してから init する。
-command -v tirith >/dev/null 2>&1 && eval "$(tirith init --shell zsh)"
