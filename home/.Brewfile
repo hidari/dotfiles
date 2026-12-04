@@ -29,7 +29,7 @@ cask "gcloud-cli"                         # Google Cloud Platform CLI
 cask "1password-cli"                      # 1Passwordコマンドラインツール
 
 # --- コンテナ ---
-brew "container"                          # Apple 公式のコンテナランタイム (OrbStack からの移行先, ISSUE-118)
+brew "container"                          # Apple 公式のコンテナランタイム
 brew "container-compose"                  # container の上で compose ファイルを起動する
 brew "socktainer"                         # Docker Engine API を container へ橋渡しする (Supabase CLI など API を直接叩くツール向け)
 

@@ -26,17 +26,14 @@ export GOPATH="$HOME/.go"
 # Android開発の設定
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 
-# path配列を使ってパスを通す
 path=(
     /opt/homebrew/bin(N-/)
     $path
     $HOME/.bun/bin(N-/)
     $HOME/.cargo/bin(N-/)
-    $HOME/.cargo/env(N-/)
     $HOME/.moon/bin(N-/)
     $HOME/.local/bin(N-/)
     $GOPATH/bin(N-/)
-    $GOROOT/bin(N-/)
     /usr/local/bin(N-/)
     /opt/homebrew/opt/libpq/bin(N-/)
     $ANDROID_HOME/emulator(N-/)
@@ -73,7 +70,6 @@ fi
 ########################################
 # 補完
 
-# 補完機能を有効にする
 # Homebrew が入れる補完 (brew / gh / op など) を compinit より前に fpath へ載せる。
 # compinit は呼ばれた時点の fpath しか走査しないので、後段の brew shellenv が足すのを
 # 待つと補完表に入らない。brew shellenv がもう一度足す分は typeset -U が重複を落とす。
@@ -148,9 +144,6 @@ if [[ -o interactive ]]; then
 
   # ヒストリに保存するときに余分なスペースを削除する
   setopt hist_reduce_blanks
-
-  # 重複を記録しない
-  setopt hist_ignore_dups
 
   # 高機能なワイルドカード展開を使用する
   setopt extended_glob
@@ -417,16 +410,12 @@ _claude_define_launchers
 ########################################
 # その他
 
-# PATHの重複をなくすやつ
 typeset -U PATH
 
-# homebrewのやつ
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
-# bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
-# miseのやつ
 eval "$(mise activate zsh)"
 
 # apm ガードの shim を PATH の先頭へ置く。

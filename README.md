@@ -10,7 +10,7 @@
 ./bootstrap.sh
 ```
 
-オプションは `./bootstrap.sh --help` が示す。何を入れて何を張るかは、実行前の確認表示に出る。
+オプションは `./bootstrap.sh --help` が示す。何を入れるかの概要は、実行前の確認表示に出る。
 
 `home/.gitconfig.private.example` は `~/.gitconfig.private` へ複製される (既にあれば触らない)。値は手で埋める。
 
