@@ -398,8 +398,6 @@ def test_main_without_args_scans_the_cwd(
 def test_main_refuses_a_subdirectory_of_the_repo(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # `uv run --directory scripts/config-guard config-guard .` は cwd を移すので `.` が
-    # ルートの下を指す。そこを走査するとほぼ全検査が 0 件のまま「問題なし」の rc 0 になる。
     # 問題を持つ repo の下で呼び、見ていない緑ではなく走査前の rc 2 で止まることを確かめる
     repo = _make_repo(tmp_path, "bad", BAD_SKILL, GOOD_SETTINGS)
     sub = repo / "scripts" / "config-guard"
