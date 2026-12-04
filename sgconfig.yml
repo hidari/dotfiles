@@ -3,6 +3,8 @@
 # .bats は bats 拡張だが中身は bash なので languageGlobs で bash として解釈させる。
 ruleDirs:
   - rules
+# rule-tests/ はスナップショットを持たない。ast-grep test は既定でスナップショットも照合し、
+# baseline が無いと全件 fail する (0.45.3で確認) ので、呼び出し側は --skip-snapshot-tests を付ける。
 testConfigs:
   - testDir: rule-tests
 languageGlobs:
