@@ -395,6 +395,39 @@ def test_main_without_args_scans_the_cwd(
     assert capsys.readouterr().out == from_cwd
 
 
+def test_main_refuses_a_subdirectory_of_the_repo(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # `uv run --directory scripts/config-guard config-guard .` は cwd を移すので `.` が
+    # ルートの下を指す。そこを走査するとほぼ全検査が 0 件のまま「問題なし」の rc 0 になる。
+    # 問題を持つ repo の下で呼び、見ていない緑ではなく走査前の rc 2 で止まることを確かめる
+    repo = _make_repo(tmp_path, "bad", BAD_SKILL, GOOD_SETTINGS)
+    sub = repo / "scripts" / "config-guard"
+    sub.mkdir(parents=True)
+    monkeypatch.chdir(sub)
+
+    assert main(["."]) == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    # 渡されたパスは repo のパスを前置に含むので、ルートの名指しは別に確かめる
+    assert str(sub.resolve()) in err
+    assert f"ルートは {repo.resolve()}" in err
+
+
+def test_main_refuses_a_directory_outside_any_repo(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # git の外では settings.json を index から読めず、ルートかどうかも決められない
+    plain = tmp_path / "plain"
+    plain.mkdir()
+
+    assert main([str(plain)]) == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    # rev-parse の失敗を見落とすと空の出力が cwd へ解決され、無関係なルートを名指しする
+    assert f"{plain.resolve()} は git リポジトリではありません" in err
+
+
 def test_console_script_scans_the_root_given_on_the_command_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

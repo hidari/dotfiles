@@ -26,6 +26,7 @@ from config_guard.apm_pins import check_apm_pins
 from config_guard.budget_ratchet import check_budget_ratchet
 from config_guard.docs_layout import check_docs_layout
 from config_guard.extractors import extract_skill_tokens
+from config_guard.git_run import run_git
 from config_guard.git_source import read_committed_settings
 from config_guard.herdr_app_keys import check_herdr_app_keys, read_app_inventory
 from config_guard.hook_wiring import check_hook_mode_shebang, check_hook_wiring
@@ -140,9 +141,29 @@ def scan(repo_root: str) -> list[Finding]:
     return findings
 
 
+def root_mismatch(repo_root: str) -> str | None:
+    """repo_root が git のトップレベルでなければ、止める理由を返す。
+
+    検査はどれもルートからの相対パスで対象を引くので、ルートの下を渡すと対象が 0 件のまま
+    「問題なし」で通る。`uv run --directory` は cwd を移すため、引数の `.` がこの形になる。
+    """
+    root = Path(repo_root).resolve()
+    proc = run_git(str(root), "rev-parse", "--show-toplevel")
+    if proc.returncode != 0:
+        return f"{root} は git リポジトリではありません"
+    toplevel = Path(proc.stdout.strip()).resolve()
+    if toplevel != root:
+        return f"{root} はリポジトリのルートではありません (ルートは {toplevel})"
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     repo_root = args[0] if args else "."
+    mismatch = root_mismatch(repo_root)
+    if mismatch is not None:
+        print(f"config-guard: {mismatch}。リポジトリのルートを渡すこと", file=sys.stderr)
+        return 2
     # 問題の有無に関わらず出す。移設で常時層が減ったことは「赤くならなかった」では
     # 見えず、scoped 層を併記しないと移設が「消えた」ように見えるメトリクスになる
     print(f"config-guard: {budget_summary(repo_root)}")
