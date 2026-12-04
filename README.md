@@ -20,7 +20,7 @@
 
 `home/.claude/settings.json` は `~/.claude/settings.json` から symlink されており、リポジトリ内のファイルがそのまま live 設定になる。普通のファイルとして編集してコミットする。
 
-Claude Code は起動中に settings.json を書き換えることがある (承認した MCP サーバの記録など)。意図しない差分はコミットせず `git checkout -- home/.claude/settings.json` で戻す。committed に置けないものの canonical は `scripts/config-guard/src/config_guard/settings_invariants.py`。
+Claude Code は起動中に settings.json を書き換えることがある (承認した MCP サーバの記録など)。意図しない差分はコミットせず `git checkout -- home/.claude/settings.json` で戻す。settings.json のうちリポジトリに含めてはいけないものとその理由は、`scripts/config-guard/src/config_guard/settings_invariants.py` に記載のものが canonical。
 
 情報漏洩は gitleaks (検出集合は `.gitleaks.toml`) が、構造の逸脱は config-guard (検査項目は `scripts/config-guard/src/config_guard/cli.py` の docstring) が検出する。
 
