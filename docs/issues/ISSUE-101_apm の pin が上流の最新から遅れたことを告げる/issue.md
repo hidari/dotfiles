@@ -29,6 +29,7 @@ GitHub の compare API で距離を測るときは、`files` が300件で切ら�
   促す段を持つ。今回気づけたのはこの経路で、release を切ったセッションが連絡を送るかに依存する
 - README の「apm による skill 配信」節は「upstream 追従は `apm outdated` / `apm update` で確認・
   更新する」と書くが、誰も起動しない
+  - 2026-12-05の README の見直しで、確かめていない手順なのでこの文を消した。タスクの1つ目で確かめた結果は、README へ戻すかを含めて置き場から決める
 - config-guard の `apm_pins` は、pin が上流の最新かを「覆わない」と docstring に明記している
 - guard-health の登録済みプローブ (`guard_probes.PROBES`) にも鮮度を見るものは無い。`apm` の
   プローブが見るのは apm ガードの shim の位置である

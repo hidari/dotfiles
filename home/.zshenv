@@ -8,7 +8,8 @@
 # 出力を一切行わないこと。.zshenv は scp / sftp / rsync over ssh の非対話セッションでも
 # 読まれるため、1 バイトでも印字するとプロトコルが壊れる。
 
-# 禁止語ガードが読むリストの在り処。検査本体は agentic-coding-tools が持つ。
+# 禁止語ガードが読むリストの在り処。検査本体は agentic-coding-tools が持ち、このリポジトリでは
+# pre-commit の leak-guard-denylist hook (scripts/leak-guard/denylist-check.sh) が読む。
 #
 # 指すのは中立な固定パスで、そこを追跡外のリスト実体への symlink として人が手で張る。
 # 実体のパスをこの PUBLIC リポジトリへ書かないための間接参照であり、張り先は各マシンが
