@@ -154,6 +154,7 @@ status: open
 - CSS の `word-break: auto-phrase` は、要素の lang が ja でないと文節で区切らず、単語の途中で折り返した (実測)
 - `readdirSync(..., { recursive: true, withFileTypes: true })` の `parentPath` から、ルートの長さぶんを slice してパスを組み立てると、OS の区切り文字に依存して脆くなった。`encoding: 'utf8'` で相対パスを受け取って、`split(sep).join('/')` で URL の形に直すほうが素直だった (推測: Windows では試してない。レビューの指摘を受けて直した)
 - `node --test` の件数の行を `^# (tests|pass|fail)` で拾おうとしたら0行だった。今の既定の reporter は TAP ではなく、件数の行の頭が `ℹ` になっている。grep が空を返したのを「件数が出ない＝失敗」とも「緑」とも読まず、出力の末尾をそのまま見て確かめた (実測)
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。node:test のテストに変異を1つずつ当て、TAP の「ok N - name」「not ok N - name」を正規表現で拾って、落ちたテストの名前で赤を読む台本を書いた (実測)。node v24.22.3の `node --test` は、出力がパイプのときも既定のレポーターが spec (▶ と ✔ の形) で、TAP ではなかった。TAP の行を前提にした正規表現は `ok=0`・`not ok=0` を返し、rc だけを見れば緑に見える。`--test-name-pattern` で絞った場合も同じ (実測)。`node --test` に `--test-reporter=tap` を明示すると、出力がパイプでも TAP になり、名前で赤を読めた (実測、node v24.22.3)。報告者の提案: `node --test` の結果をスクリプトで読む手順や skill には、`--test-reporter=tap` (か `--test-reporter=junit` などの機械向けの形) の明示と、無変異の対照で件数が1件以上あることのガードを既定にする。根拠は上の、パイプでも既定が spec だった件 (実測)
 - バックエンド (Rust) の入力検査をフロント (JS) に写すとき、JS の `String.prototype.trim` と `\s` は Rust の `str::trim` / `split_whitespace` (Unicode の White_Space) と集合が違う。U+0085 (NEL) は Rust だけが空白、U+FEFF は JS だけが空白なので、フロントが厳しすぎる方向と緩すぎる方向の両方に食い違う。`/\p{White_Space}/u` で揃えると一致した。コードポイントの全域を node で比べ、本物のバックエンドの応答でも確かめた (実測)
 
 ### Web Share API
@@ -179,6 +180,7 @@ status: open
 - 2026-11-23の仕分けで、別のリポジトリから届いた。subprocess.Popen の kill() は vitest の親だけを止め、ワーカーの fork が孤児として残った (実測、vitest 5.0.5)。子プロセスを start_new_session=True で立て、止めるときは os.killpg でグループごと止めると、vitest の親を kill したときに残るワーカーの fork まで止まる (実測)。macOS で、親が終わって回収前 (ゾンビ) で所属が空のプロセスグループへ os.killpg を呼ぶと、ESRCH ではなく PermissionError (EPERM) が返り、回収後は ESRCH になる (実測、macOS 26.7.3)。報告者の提案は、書き捨ての検証スクリプトで子プロセスを止める手順の既定を「新しいセッションで立て、killpg で止め、ProcessLookupError と PermissionError の両方を受ける」にすること (根拠は「効かなかったこと」の1・2件目。実測)
 - 2026-11-23の仕分けで、別のリポジトリから届いた。`python3 -I -m py_compile <file>` は -I でも隣に __pycache__ を書く (実測)
 - 2026-11-26の仕分けで、別のリポジトリから届いた (届いたのは2026-11-25)。Python で `if w.get("advisory")` と書くと、null だけでなく空の dict も読み飛ばし、形の違いを黙って通す。null を飛ばす意図なら `is not None` で書く。形の違いのテストを subTest で並べたら見つかった (実測)。同じまとめの cargo-audit の JSON の読み方は「Rust と依存の脆弱性」節に置いた
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。python の出力をファイルへリダイレクトすると既定でブロックバッファになり、長い変異の台本の途中経過がファイルに出ない。`-u` を付ける (実測)
 
 ### iOS
 
@@ -285,6 +287,7 @@ status: open
 - Playwright で、スライドで開くドロワーの中の aria-disabled の要素を `click({ force: true })` すると、"Element is outside of the viewport" で落ちた。aria-hidden がスライドの始まりで外れるので「開いた」の確認が早く通り、force は静止を待たない。`toBeInViewport({ ratio: 1 })` を先に待つと直った (実測)
   - 2026-11-13の仕分けで、別のリポジトリから、この項の手当てでは足りないという報告が届いた。Playwright の `toBeInViewport({ ratio: 1 })` は、滑り込むパネル (CSS の transform の transition) の動きの終わりの印にならない。画面に入り切った後も要素は30〜130px 動いており、静止を待たない `click({ force: true })` が外れてフォーカスが移らないテストが10回に2回落ちた。パネルの要素の `getAnimations()` の `finished` を待つ形にすると40回とも通った。待ちが空振りしていない対照として、開くたびに animation が1つあることを測った (実測)。仕分けたセッションの解釈: 親の項の「`toBeInViewport({ ratio: 1 })` を先に待つと直った」は、入り切った後も動きが残る間の click では当てにならない。getAnimations() の数え方の別の項は「Playwright でスタイルと配置を測る」節にある
 - 決済サービス (Stripe) のホスト型の Checkout の画面が iframe 化したとき、E2E の入力欄の場所を確かめるため、テストの Session を API で作って3ブラウザ (chromium / firefox / webkit) で直接開く使い捨ての probe を書くと、アプリを起動せずに frame の構造と入力から送信までを確かめられた (実測)。iframe の name が読み込みごとに変わる画面では、名前で frame を引かず「目印の欄が見えている frame を `page.frames()` から探す」と、main frame の旧レイアウトにも iframe の新レイアウトにも同じコードで届いた。目印を main frame だけに壊す変異で赤になることも確かめた (実測)
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-02)。外部の決済サービスの Checkout は秘密鍵の API では確定できないので、確定の経路を検証するには、ホストされた画面を spec で自動入力するしかない (実測)
 - 2026-11に Stripe の hosted Checkout が刷新され、入力欄が iframe の中に描かれるようになった (Playwright の accessibility snapshot で ref が別の frame を指す)。日本語の画面では欄の名前も変わった (「CVC」が「セキュリティコード」に、「カード名義」が「カードに記載された名前」に)。`page.getByRole` は iframe に届かないので、Checkout の画面を操作する E2E は欄を待ち続けて timeout する (実測)。報告者の手当ては、Checkout の画面を操作するテストを最小限にし、自分たちの流れの確認は Session の受け止めとテスト用の API での課金済みへの置き換えで行うこと。その方が保守が軽い (実測)。仕分けたセッションの解釈: 同じ刷新を別のまとめが3ブラウザの probe で確かめ、frame を目印の欄で探す手当てを報告した項がこの節にある
 - Stripe の Checkout の URL の path が `/c/pay/` から `/g/pay/` へ変わった形で返り、`/c/pay/` 固定の正規表現で Session の id を取っていた E2E が落ちた。外部サービスの URL の形を固定する正規表現は、変わったら大きな声で落ちる形 (id が取れなければ例外) にしておくと気付ける (実測)
 - 検索の UI で、「debounce した入力値」と「URL の検索パラメータ」という2つの状態がずれる300msの窓があり、effect が両者の差を見て古い値を再検索していた。既存の E2E は毎回空の状態から始めるので、前の値が空の経路しか通らず捕まえられなかった。debounce と URL の同期を持つ検索の UI の E2E は「結果がある状態からの再検索」と「debounce より速い送信」を対照に含めるべき (実測)
@@ -299,6 +302,8 @@ status: open
 - 2026-11-23の仕分けで、別のリポジトリから届いた。複数のタブで同じセッションを共有するアプリで、effect のたびに「URL の組織へ切り替える」と、別の組織を開いた2つのタブが claims の更新を通じて互いを切り替え合う恐れがある。切り替えは1ページの読み込みにつき1回にし、Promise を ref に持って走り直しでも同じものを待つ形にした。1回の守りを外す変異で、2つのタブの E2E が赤になった (実測)。同じまとめの、文脈の解決の結果を auth の鍵と組で持つ項がこの節にある
 - 2026-11-24の仕分けで、別のリポジトリから届いた。値を encodeURIComponent してパスに差し込むタグ付きテンプレートが、値が丸ごと `.` か `..` のときに dot segment を防げない件を、React Router 7.18.6の createRequestHandler に最小の ServerBuild を食わせて確かめた (実測)。React Router v7 の single fetch は `new URL(request.url)` の後で末尾の `.data` を剥がしてから route を match する。そのため `/x/%2E%2E.data` で loader の params に `..` が届く。素の文書要求 `/x/%2E%2E` は WHATWG URL が parse の段階で畳むので届かない。params の検査や dot segment の試験は `.data` の経路で書く必要がある (実測)。報告者の提案: E2E や loader のテストで URL の path traversal を確かめる指針に「React Router の single fetch では `.data` の経路を使う。文書要求の URL は parse の段階で畳まれ、修正前でも緑になる dead pin になる」を足す (実測。根拠はこの項)。dot segment をどこで止めるかは ISSUE-133 のセキュリティの節の、dot segment の項の子に置いた
 - 2026-11-26の仕分けで、別のリポジトリから届いた (届いたのは2026-11-24)。失敗したテストが `findBy...` の直後の `expect` で落ちているときは、待ち時間切れではなく順序の前提の破れだと、テストの本体の行番号から言える。負荷で揺れるテストを「遅さ」と決めて待ち時間を延ばす前に、落ちた行を確かめると見立てが変わる (実測)。仕分けたセッションの解釈: `references/testing-time-and-order.md` の「テストどうしの漏れと実行順」節は、負荷の高いときだけ落ちるテストを前のテストの非同期処理の漏れと読んだ例を持つ。落ちた行から時間切れと順序の破れを見分ける手がかりは書いていない
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。React と Testing Library の試験で、DOM の変化を waitFor で待った直後に、useEffect の中で呼ばれる関数の回数を同期で数えると flake になる。DOM の反映と passive effect の間に観測できるすき間がある。手元では15回とも再現しなかったが、effect の中の呼び出しを setTimeout で30ms遅らせる変異で決定的に落ち (CI と同じ文言)、回数の確認も waitFor で待つ形で通った。直した試験が仕様を固定し続けることは、呼び出しそのものを外す変異で確かめた (実測)。仕分けたセッションの解釈: 親の項の、待ちの直後の検査で落ちたら待ち時間切れではなく順序の前提の破れと読む面と同じで、揺れる順序を変異で決定的に再現させた形
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-02)。決済の修正を staging のサンドボックスで経路ごとに確かめるため、一時 E2E spec を段ごとのテストに分け、GREP で1段ずつ回して段の間に DB の読み取りと外部 API の probe を当てた (実測)。段ごとのテストと状態ファイル (id だけを持つ JSON) の組み合わせは、ブラウザの手順の途中で外から観測を挟む確認に向いていた。経路の順序 (外部の状態が終わった後に probe を当て、その後で決済を進める) を崩さずに回せた (実測)
 
 ### Playwright でスタイルと配置を測る
 
@@ -457,6 +462,7 @@ status: open
   - 2026-11-10の仕分けで、別のリポジトリから live の確認の報告が届いた。Environment のブランチ制限の live の確認は費用がほぼ掛からない。拒否された job は step が1つも走らず、job の check-run の annotation に「Branch ... is not allowed to deploy to ... due to environment protection rules」が出るので、それを読めば拒否の理由まで確かめられる。feature のブランチから拒否され、main から通ることを live で確かめた (実測)
   - 2026-11-10の仕分けで、別のリポジトリから移す順序の報告が届いた。デプロイ用の secret をリポジトリの secret から main に絞った Environment の secret へ移し、順序は Environment へ入れる → 配信元ブランチを絞る → リポジトリ側を消す → マージの deploy で実測、とした。同名の secret は Environment 側が勝つので、リポジトリ側を残したままの緑は Environment 側の正しさの証拠にならない (実測は deploy 待ち)。同じ報告で、ブランチ保護も ruleset も無いリポジトリで配信元ブランチを絞るときに `protected_branches: true` を選ぶと許可が0本になるので、`custom_branch_policies: true` と名前の policy で main を指す (ドキュメントのみ)
   - 2026-11-10の仕分けで、別のリポジトリからテストで縛る向きの報告が届いた。secret を Environment へ移すときは「secret を読む job ⇔ environment を持つ job」を両方向でテストに縛る。逆向き (読まない job に environment を付ける) も赤にするのは、environment を付けた job は OIDC token の sub が environment の形に変わり、クラウドの WIF の attribute condition から外れて配信などが黙って止まるため。読む job の集合は件数でなく job ID の集合で pin した。変異3種で赤、コメントにだけ名前がある対照で緑 (実測)
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。workflow_dispatch の input で checkout の ref を選べる workflow は、Environment の deployment policy が dispatch した ref (main) しか見ないので、PR を経ないコードが secret のある job で走る。旧タグに残った同じ定義からも dispatch できるので、リポジトリの中の修正だけでは閉じない (ドキュメントのみ)。仕分けたセッションの解釈: 親の項の、environment のブランチのポリシーを main だけにする手当ての穴にあたる。ポリシーが見るのは dispatch した ref で、checkout する ref ではない
 - リリースをタグ駆動にして2種類の成果物をタグの接頭辞で分け、タグは任意のコミットに打てるので CI で `git merge-base --is-ancestor <tag>^{commit} origin/main` を検査し (fetch-depth: 0)、environment のデプロイの許可は tag のパターンだけにした。tag の ruleset は管理者が bypass できるので、immutable releases を足した (実測。タグの push だけでデプロイと Release の作成まで通った)
 - tag の push で動く workflow は tag が指すコミットの workflow ファイルを使うので、main で直しても既存の tag の再実行では直らず、tag を打ち直す必要がある。immutable releases を ON にするとそれもできないので、正しく打ち直した後に ON にする (実測)
 - strict な required check の下では、squash 後の main のツリーが、マージゲートが緑の PR の head のツリーとハッシュで一致した。main の push で CI を回さない構成でも、main が検証済みであることを確かめられる (実測)
@@ -499,6 +505,11 @@ status: open
 - mise は `.tool-versions` を trust なしで読み、actions/setup-node は `node-version-file: .tool-versions` で `node` と `nodejs` のどちらの名前も読む (src/util.ts の正規表現)。1つのファイルで手元と CI の Node を固定できる。mise の確認はグローバルの版と違う版を書かないと対照にならない (実測)。仕分けたセッションの解釈: 同じ目的で `.node-version` を1箇所に寄せる案は ISSUE-136 が扱い、setup-node が mise.toml を読める件はこの節の7.1.0の項にある
 - deploy の workflow が secret を外部の保管庫から Worker へ流す step を、YAML から run を取り出して偽の CLI (引数と stdin を記録する) を PATH の先頭に置き、runner と同じ `bash -e` で実行するテストで固定した (実測)
 - 資格情報の入れ替えの前に、その資格情報を `${{ }}` で run の本文へ埋め込んでいる step を探すと、新しい値に `"` や `$` が入ったときに入れ替え後の smoke が壊れる経路が見つかった。env で渡す形に直し、`"`・`'`・`$(...)`・バッククォート・`\` を全部含む値を偽の curl へ流して `--user` に1字も変わらず届くことをテストで固定すると、クォート抜けや eval 経由の変異も赤くなった (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。GitHub Actions の job ごとの runner の大きさを、直近30日の job の labels・runner_name・所要時間の実測と、公式の料金ページから見積もった (実測)。GitHub-hosted の private リポジトリでは課金が job ごとに1分へ切り上げられるので、数秒で終わる job (変更の検出・集約の gate・ラベル付けなど) を vCPU が1つの `ubuntu-slim` ($0.002/分、標準の3分の1、GA は2026-01-22、コンテナで動き Docker-in-Docker 不可・15分まで) に寄せると、ある構成で月の課金の分の約16%が3分の1になる見積もりだった。報告者の提案は、runner の変数を「重い job 用」と「軽い job 用」の2つに分ける形を、複数のリポジトリの workflow の共通の型として検討すること (実測の見積もり、公式の料金ページで確認)。仕分けたセッションの解釈: ランナーのラベルを variable で切り替える形はこの節の WarpBuild のランナーの項にあるが、費用と `ubuntu-slim` の話は無い
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。前提を疑う係が「同じ job の中で step の順番を変えても隔離にならない (id-token: write は job の全 step に OIDC の要求の env を渡す)」を見つけ、守れていない仕組みを静的テストで pin する前に範囲から外せた (ドキュメントのみ)。仕分けたセッションの解釈: この節に新しいのは、`id-token: write` の効く単位が step ではなく job だという GitHub Actions の事実。前提を疑う役が効いた面は、ISSUE-133 の「Claude Code の hook と委譲」節の、調査に前提を疑う役を1体入れた項と同じ型
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。WIF (GitHub OIDC) の attribute_condition を `event_name == "push"` と `ref_type == "tag"` で縛っても、re-run は元の run の event と ref のまま通る。止めるには run_attempt を見るか、書き込む側で版を検査する (ドキュメントのみ。re-run の run が元の event を報告することはリポジトリの run の一覧で確かめた)。re-run を止めるには attribute_condition に `assertion.run_attempt == "1"` を足す。probe で、通常の push は通り、dispatch とブランチの push は「rejected by the attribute condition」で落ちることを確かめた (実測。run_attempt の節そのものの probe は未実施)。仕分けたセッションの解釈: 同じ WIF の attribute condition から外れる別の面 (environment を付けた job で OIDC token の sub が変わる) は、この節の「デプロイは main からのみ」の項の子の、テストで縛る向きの報告にある
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。Actions の cache は外れても緑のまま効かない。リリースのログに `No cache found` が両方の OS で出ていて、cache を外す変更の前から実質 cold ビルドだった。cache の要否を議論する前に、直近の run のログで restore の行を数える (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。GitHub Actions の concurrency は `cancel-in-progress: false` でも「順に全部待たせる」ではない。1つのグループに pending は1本だけで、新しい job が来ると pending の方が取り消される。re-run を止めた構成では取り消された run を戻せないので、回復の手順まで書く (ドキュメントのみ)
 
 ### CI のコンテナと digest 固定
 
@@ -719,6 +730,7 @@ status: open
 - PostgreSQL 16以降は lc_ctype と lc_collate が設定のパラメータではなく、current_setting('lc_ctype') はエラーになる。値は pg_database の datctype と datcollate から読む (実測)
 - psql の \if と psql の変数で評価の切り替えを渡し、各切り替えの効き目を「その切り替えでだけ結果が変わるクエリ」で対照してから集計した (実測)
 - RLS が有効でポリシーが0本の表は、GRANT を持つロールでも BYPASSRLS が無いと DELETE が例外なしに0行で終わる。前提の検査には GRANT と BYPASSRLS の両方を並べる (実測)
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。RLS 有効でポリシー0本の表を数える監査の道具は、件数と同じ実行で接続ユーザの rolbypassrls と表の owner・relrowsecurity を出すと、0行を「無い」と読める根拠になる。本番の環境で0行を報告するときの対照に使えた。陽性の対照は、行があるはずの env で別の既存の道具が数えた値と一致することで取った (実測)。仕分けたセッションの解釈: 親の項の、前提の検査に GRANT と BYPASSRLS を並べる形を、監査の0件を読むときの対照に使った形
 - RLS のポリシーで引数の無い stable の関数を (select f()) で包む書き換えの検査は、deparse の正規表現ではなく、pg_node_tree を括弧の深さで読み、FUNCEXPR の祖先に SUBLINK があるかで決めた。総数を pg_proc 側の集計と突き合わせ、節の数を2通りで数えて読み落としを例外にした (実測。式ごと包む形も数えられた)。別の報告では、RLS のポリシーの中の関数の呼び出しを、deparse した文ではなく pg_policy の式木 (pg_node_tree) の :funcid から数え、既知の2件を持つポリシーを対照にして数え方が死んでいないことを確かめた。式木に出るのは直接の呼び出しだけで、関数の本体からの間接の呼び出しは別に追う (実測)
 - 報告者の提案: RLS を主な層にするリポジトリで、この検査をテストに固定する
 - 書き換えの等価性は、後の deparse から包みを外すと前の deparse と一字一句同じになることで示せた。ロール・コマンド・permissive も前後でバイト比較した (実測)
@@ -741,6 +753,8 @@ status: open
 - 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。DB の読み取りの make ターゲットに psql の `--csv` を付ける引数を足し、出力を別のコマンドで読めるようにした (実測)。psql の `--csv` で受け、見出しの行より前 (`SET` のコマンドタグ) を読み飛ばすと、罫線つきの表を正規表現で読むより壊れにくい。proxy の起動スクリプトが `exec >&2` で全部 stderr に出していたので、stdout へのリダイレクトに混ざらなかった (実測)
   - dotfiles で確かめたこと (2026-12-02、origin/main 9d5e5e2): docs/issues と home/.claude を `git grep` で引くと、`--csv`・「コマンドタグ」・`exec >&2`・「罫線」は0件で、対照の `psql` は4ファイルの6行に当たった。`rules/testing-practices.md` は、テストから他のスクリプトや設定のデータ構造を検証するときに regex での text-parse を避ける項を持つが、射程はテストで、DB のクライアントの出力を読む話ではない
   - 仕分けたセッションの解釈: 道具自身が出す機械向けの形で受けて正規表現の読みを避ける点は、ISSUE-134 の「その他のツール」節の `just --dump --dump-format json` の項 (ISSUE-88 の INS-57 と同じ手法) と同じ向きで、対象が DB のクライアントの出力。proxy の起動スクリプトが、この節の本番 DB へ proxy で入る手順の項と同じ種類のものかは報告に書かれていない
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。SQL の述語関数が同じ型 (timestamptz) の位置引数を複数受ける形を、テーブルの行型を1つ受ける形へ書き換え、呼び出し元の plpgsql で行を1回の読みのまま渡す (実測)。plpgsql で `select d.col as org, p as props into v_row` のように record 変数1つへ行を1列として読むと、スカラーと行を1回の読みで取れ、`v_row.props` をそのまま行型の引数へ渡せた。行が無いときは record が全部 null になり、`(...) is true` でくくった述語は false を返す。PostgreSQL 17で確認した (実測)。plpgsql の `select a, p into v_scalar, v_rowtype` (行型の変数をスカラーと同じ into の並びに置く) は "is not a scalar variable" で落ちる。`p.*` にしても同じ。record 変数1つに読む形で回避した (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。pg_db_role_setting の役の設定を読むとき、`pg_roles.rolconfig` は `setdatabase = 0` の行と同じ値なので、データベースに限った設定は `setdatabase <> 0` で別に読まないと、2本の問い合わせが同じものを2回出すだけになる (実測)
 
 ### サーバレスの監視と長く持つ接続
 
@@ -748,6 +762,8 @@ status: open
 
 - scale-to-zero のサーバレスに uptime check を足すと、インスタンスが縮まなくなり、長く持つ接続の「期限切れから立ち直れない」不具合が初めて表に出る。監視を足したら、長寿命の接続の振る舞いも一緒に疑う (実測)
   - 報告者の提案: 監視を足す変更のチェックリストに「インスタンスが縮まなくなる副作用」と「長く持つ接続の期限」の1行を入れる (実測)。同じまとめの、生存確認の口が依存先に触らない件と、インスタンス ID で並べて見えた障害の件は ISSUE-133 の「観測」節に、期限で壊れる再現テストの対照の件は ISSUE-88 の INS-165 に置いた
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-02)。本番の不具合の修正 (接続が期限切れのセッション状態を握ったまま詰まる型) を、存在しない値で認証の口を叩く遅延プローブと、ホスティングのログのインスタンス ID の連続性で確かめた (実測)。仕分けたセッションの解釈: 親の項の「期限切れから立ち直れない」不具合と同じ型の不具合を直し、その修正を確かめた続報にあたる (推測を含む。親の項と同じ不具合かは報告に書かれていない)。インスタンス ID を時刻と並べて読む点は、ISSUE-133 の「観測」節の「緑の監視」の裏の障害をインスタンス ID と時刻で並べて見つけた項と同じ手当て
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-02)。Cloud Monitoring のログ一致のアラートは、ポリシーを作った47秒後に書いたログでは鳴らず、約14分後に書いたログで鳴った (メールは1分以内)。作った直後に試験の1行を書いて「届かない」と判定すると、チャネルの故障と誤診する (実測。効き始めるまでの正確な時間は測っていない)。仕分けたセッションの解釈: ISSUE-97 の再発見の節の、ログに一致する条件のアラートを作る前に過去の既知の障害を引いて陽性の対照にした項は条件の当たり方を見ていて、作ってから効き始めるまでの遅れには触れていない
 
 ### Rust と依存の脆弱性
 
@@ -792,8 +808,10 @@ status: open
 - 依存先のリポジトリの [patch.crates-io] は依存する側に効かないので、必要な patch (zed なら async-task の fork) はルートの Cargo.toml に写し、Cargo.lock で fork の rev に解決されたことを確かめる (実測)。GPUI の取り込みは GPUI の節にある
 - Cargo の feature を `--all-features` で回す check がある構成で、新しい feature の中で `env!` を使うと、その環境変数を設定しない check が全部コンパイルで落ちる。値はソースの定数に置き、外の道具はソースから読む形にした (推測。実装前)
 - 依存の監査 (cargo audit と pnpm audit) の exit 1 が、脆弱性ではなく監査データベースへの接続の瞬断だったことがある。ログで理由を確かめ、接続が戻ったのを見てから通しで回し直した (実測)
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。preflight の audit-deps が、依存の yanked (外の事情) と、advisory のデータベースの取得の失敗 (一時的な通信の問題) で止まり、後ろのゲートが1つも回らないまま rc 1になった。原因を切り分けてから preflight を丸ごと回し直した。yanked は別の小さな PR で先に直した (実測)。仕分けたセッションの解釈: データベースの取得の失敗の側は親の項と同じ形で、新しいのは preflight の先頭で止まると後ろのゲートが1つも回らない点。yanked を別の小さな PR で先に直した側は、ISSUE-133 の「依存とツールの導入」節の、依存の監査が外の世界の変化で赤になったら main から切った小さな PR で先に入れる項と同じ手当て
 - Rust の workspace で、テスト専用の構築子を自クレートへの dev-dependency (`features = ["test-support"]`) で有効にする形を採り、出荷のコードから見えないことをクレート単位の `-p <crate> --lib --bins` の clippy の段で守ろうとした (実測)。この形は resolver 3 でも `cargo clippy --workspace --all-targets` で feature が揃い、他のクレートの出荷の lib から test-support の item を呼んでも緑で通る。穴を開けるのは `--all-targets` ではなく `--workspace` (同じ起動でそのクレートのテストを作ること) で、`-p` の絞り込みが塞ぐ (実測)。テスト専用の口は feature にせず `#[cfg(test)] pub(crate)` に閉じ、それを使うテストを crate の中の `#[cfg(test)]` モジュールへ移すと、他のクレートからはどのビルドでも見えなくなり、守るためのゲートが要らなくなった。他のクレートの lib から呼ぶ変異でコンパイルが落ちることで確かめた (実測)。独立に走らせた simplify の Efficiency と Altitude の2体が同じ根本原因 (feature を作ったこと自体) を指し、当て物のゲートを外す判断の根拠になった (実測)。報告者の提案は、Rust の規範に「テスト専用の API は feature で公開せず `#[cfg(test)] pub(crate)` にして、使うテストを crate の中に置く。自クレートへの dev-dependency で feature を有効にする形は `--workspace` のビルドで unify され、出荷のコードから参照しても検出されない」を足すこと (実測)。塞ぐために足したゲートが CI の入口から届いていなかった件は ISSUE-88 の INS-120 に置いた。dotfiles で確かめたこと (2026-11-13): `rules/cargo-build-practices.md` の21〜22行目は既に、feature による除外が成立するのは1回の build invocation の中だけで、同じ feature を立てる member が1つでも居れば `--workspace` のゲートは和集合を払うと書いている。`#[cfg(test)] pub(crate)` に閉じる手当ては rules と references に無かった
 - tracing-actix-web 0.7は既定の feature `emit_event_on_error` で、誤りの応答のたびに誤りの型の Debug を error (5xx) / warn (4xx) の event として出す。応答の detail を伏せても元の文言はログに残る一方、誤りの型の Debug や Display に秘匿値を入れるとそのままログへ出る (実測)。この節の、actix-web 4.x の Logger が middleware の Err でアクセスログの行を出さない項と、VarError の Display が環境変数の生の値を起動ログに残す項の隣にあたる
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。Rust で依存 crate が `#[tracing::instrument]` を引数の除外なしで付けていると、引数 (リクエストの本文など) が span のフィールドに記録され、`tracing_subscriber::fmt().json()` が各イベントに `span` と `spans` を付けて出すので、その span の中で出た warn の1行ごとに本文が2回ずつログへ載る。自前のログ行の grep では見つからず、ログ側を JSON のパスで数えて初めて見つかった (実測)。lock 済みの依存のソースを走査し、引数を除外していない `#[tracing::instrument]` と手書きの span を数えた (実測)。仕分けたセッションの解釈: 親の項と同じく依存の tracing の既定の振る舞いで秘匿値がログへ出る形で、こちらは誤りの型の Debug ではなく関数の引数が span のフィールドとして出る
 - 2026-11-15の仕分けで、別のリポジトリから toolchain を上げた報告が届いた。Rust の toolchain を rust-toolchain.toml の channel で1.97.1から1.100.0へ上げた。clippy は workspace の lints で pedantic を warn にし、`-D warnings` で回している構成 (実測)。版を上げたときの clippy の新しい指摘は、`cargo clippy --workspace --all-targets --keep-going --message-format=short -- -D warnings` で全 crate の件数を一度に数えると、crate ごとに止まって何周もせずに済んだ (実測)。同じまとめの lint ごとの書き方は、この節の続きの項に置いた
 - 2026-11-15の仕分けで、上の項と同じまとめから届いた。Rust 1.98 の clippy の pedantic `unused_async_trait_impl` (`.await` の無い `async fn` で trait を実装すると指摘) は、port の trait が `fn ... -> impl Future<Output = T> + Send` で宣言されていれば、実装も同じ形にして同期で求めた値を `std::future::ready(..)` で包むと `#[allow]` 無しで通る。早期 return は `if` の式にして `ready(if .. { Err(..) } else { Ok(..) })` にできる。trait が `async fn` で宣言されていても、実装を `fn ... -> impl Future<Output = T>` と書けば合う (`+ Send` を足すと宣言より狭くなるので付けない)。cloudflare の worker crate の `#[durable_object]` の実装でも wasm32 のビルドが通った (実測)。この lint の追加で古びたコメントの件は ISSUE-133 の「依存とツールの導入」節にある
 - 2026-11-15の仕分けで、上の項と同じまとめから届いた。Rust 1.99 の clippy の pedantic `assert_is_empty` は `assert!(x.is_empty())` を `assert_eq!` で値が見える形にするよう求める。提案は `[] as [T; 0]` だが、`Vec::<T>::new()` と比べる形のほうが読みやすく、同じく通る (実測)
@@ -814,6 +832,7 @@ status: open
 - 2026-11-23の仕分けで、別のリポジトリから届いた。上の項と同じまとめから来た。本体の pin を上げる前に、連鎖を先に最小の版へ --precise で上げておくと、「最新まで連れて上がってから下げる」副作用の大半を避けられた (実測)。一方、同じ `cargo update -p X --precise V` を繰り返しても、鍵を外した依存の寄せ先 (lockfile に既にある複数の版のどれか) が毎回揺れ、3回で3通りに分かれた。繰り返しで収束を待つのは無駄 (実測)。この節の、`cargo update -p A` が手前の版で止まる項と組で読む
 - 2026-11-24の仕分けで、別のリポジトリから届いた。依存の監査をローカルの事前ゲートだけで回し CI で回さない構成では、ブランチと無関係な新しい advisory が出た日に事前ゲートが止まり、main も同じく赤になる。直った版が公開から日が浅く、パッケージの待ち期間の規約に届かないときは、到達しないことを陽性対照つきで確かめ、消す条件を書いて除外した。cargo audit は不要になった除外を知らせないので、持ち越しの一覧へ必ず載せる (実測)。仕分けたセッションの解釈: 「pnpm」節の、pnpm audit が advisory の追加で翌日に赤くなり、外す時機を依存の更新を待つ Issue のタスクに持たせた項と同じ手当てを cargo audit で取った形。同じまとめの `cargo update -p` の件は、この節の `cargo update -p A` が手前の版で止まる項の子に置いた
   - 2026-11-26の仕分けで、別のリポジトリから届いた (届いたのは2026-11-25)。cargo-audit の `.cargo/audit.toml` の ignore に残った要らない ID を検出する検査を、依存を増やさずに足した。cargo-deny への移行は採らなかった (実測)。cargo-audit 0.22.0は要らなくなった ignore を exit 0で警告も出さずに通す。設定ファイルを読ませないフラグも無い。cwd の `./.cargo/audit.toml` を探し、無ければ `$CARGO_HOME/audit.toml` を読む (同版の src/commands.rs) ので、設定の見えない一時ディレクトリから `-f <lock>` で走らせた `--json` の当たりと、tomllib で読んだ ignore の一覧の差を取れば検出できる。設定なしの報告の `settings.ignore` が空でなければ止める守りを置く (実測)。当たりは `vulnerabilities.list` と `warnings.*` の両方から集める。ignore は警告側 (unmaintained・unsound) にも置けるので、脆弱性だけを見ると正しい設定で赤になる。yanked の警告は `advisory` が null で来る (rustsec 0.31の Warning に skip_serializing_if が無い) (実測)。設定ファイルに `$CARGO_HOME` のような退避先があるツールを「設定なし」で走らせたいときは、一時ディレクトリに空の設定ファイルを置くと退避そのものを止められる。置かずに一時ディレクトリへ逃がすだけだと、ホームの設定 (別の DB の置き場など) が比較に混ざり、報告に出ない差は検出できない (実測)。仕分けたセッションの解釈: 親の項の「cargo audit は不要になった除外を知らせない」を機械で検出する手当てにあたる。同じまとめの、設定を読ませた結果を一覧に使う設計が、cwd がずれると0件で黙って緑になる件と、cwd に依存する組み立てを振る舞いで pin した件は ISSUE-88 の表、`if w.get("advisory")` の件は「Python」節に置いた
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。日次の技術情報のトリアージは、依存の advisory の見張りの代わりにならない。その日の知らせに載った advisory しか拾わず、lock を advisory DB と突き合わせる走査ではないため。preflight にだけ advisory の検査を置いたリポでは、PR が無いあいだの見張りが別に要る (実測。問い合わせた先のリポのセッションが workflow と設定を読んだ報告)。確かめ方は、他のリポに入れた「日次の技術情報のトリアージ」(reusable workflow で当日の技術情報の Issue を LLM が分類する仕組み) が依存の advisory の見張りの代わりになるかを、そのリポのセッションに問い合わせる形だった (実測)。報告者の提案: preflight にだけ依存の advisory の検査を置く構成を勧めている箇所があれば、「PR の外の見張りは別に要る」ことを添える (実測)。仕分けたセッションの解釈: 親の項は同じ構成で新しい advisory が出た日に事前ゲートが止まる側、こちらは PR が無いあいだ誰も見ていない側。この節の、依存の脆弱性の定期点検に cargo audit を入れる報告者の提案とも同じ向き
 - 2026-11-27の仕分けで、別のリポジトリから届いた (届いたのは2026-11-26)。reqwest のクライアントの既定のタイムアウトより長い要求ごとのタイムアウト (RequestBuilder::timeout) が既定を上書きするかを、std の TcpListener で応答を遅らせる手作りのサーバで確かめた (実測)。reqwest 0.13.3 では要求ごとの timeout が client の既定より長い方向にも効く。既定の client が同じ遅いサーバで5秒で切れる対照と、経過時間の下限の assert を並べて pin した (実測)
   - 接続プールを共有したまま値だけ差し替える `with_timeout(&self) -> Self` の形にすると、プールの共有の設計を崩さずに経路ごとのタイムアウトを持てる。延ばす値は配線ではなくアダプタの new() の中で当てると、付け忘れの余地が無くなり getter で単体テストできる (実測)
   - mockito 1.7.2 の `with_body_from_request` に sleep を入れると応答 (ヘッダも) を遅らせられる。ただし1つのサーバーは要求を直列に捌くので、並列の観測には別のサーバーを立てる (実測)
@@ -825,6 +844,9 @@ status: open
   - dotfiles で確かめたこと (2026-11-30、この開発機の clippy 0.1.97): 列挙子が3つの enum に、`_` が2つを覆う match と1つだけを覆う match を書いた書き捨てのクレート (session の scratchpad に置き、確かめた後に消した) で、`-D clippy::wildcard_enum_match_arm` だけを渡すと2つを覆う側の1件だけが error になり、1つだけを覆う側は通った。`-D clippy::match_wildcard_for_single_variants` だけでは1つだけを覆う側の1件だけ、両方を渡すと2件とも error になった。`home/.claude/references/`・`home/.claude/rules/`・`home/.claude/CLAUDE.md` に2つの lint の名前は0件で、対照の clippy は `rules/rust-practices.md` の9行目と `references/premises.md` の21行目に当たった
   - 仕分けたセッションの解釈: 報告者の観測 (単独では1つだけを覆う `_` が通る) は、この開発機の clippy で再現した。確かめた版を添える提案は、グローバル CLAUDE.md の49行目 (ライブラリや toolchain の振る舞いを根拠にしたコメントには確かめた版を添える) と同じ向きで、premises.md の21行目は clippy の lint の追加で根拠のコメントが偽になった実例を持つ
 - 2026-11-30の仕分けで、別のリポジトリから届いた (届いたのは2026-11-27)。外部 API の応答の欄に serde の `#[serde(default)]` だけを付けると、欄の欠落は受けるが、欄があって値が `null` や別の型のときは deserialize が落ちる。計画で型を指定するときに「欠落」と「null・別の型」を別の入力として並べないと、レビューまで見落とす。`deserialize_with` で object 以外を空に倒し、null・文字列・数値・配列の4形をテストで縛った (実測)。dotfiles で確かめたこと (2026-11-30、worktree 04db704): `rules/rust-practices.md` の14行目は、未知のバリアントと未知のフィールドの受け皿を持たせて deserialize を hard-fail させないことを書いている。欄が在って値が null や別の型の場合は書いておらず、同じファイルに `null` は0件だった。仕分けたセッションの解釈: この節の、serde の alias で2つの綴りを1つの欄に受けると両方の鍵を持つ応答で deserialize が落ちる項と同じく、応答の形の揺れを受け皿が受けきれずに落ちる形で、こちらは欄の有無ではなく値の型の揺れ
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。tracing の target は既定で `module_path!()` なので、パッケージ名ではなく `[lib] name` から始まる。パッケージ名のハイフンをアンダースコアにしただけの名前とは一致しないことがある (実測: パッケージ名 `foo-bar-baz` で `[lib] name` が `bar_baz` の crate では、target は `bar_baz::<モジュール>` だった)。`EnvFilter` の指令で依存の span を止める案は、target 名を取り違えると当たらない指令になり、エラーも警告も出ずに黙って無視されるので、何も止めないまま緑に見える。フィルタの修正のテストには、フィルタが無ければ本文が span に出ることの対照が要る (ドキュメントのみ + 実測で target 名の食い違いを確認)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。cargo-mutants 27.0.0は crate のディレクトリだけを写しへ複製するので、crate の外のファイル (リポジトリの別のディレクトリの SQL など) を `include_str!` で読むテストターゲットがあると、変異の無いベースラインがビルドに落ちて1件も回らない (実測)。`--cargo-arg=--lib` を渡して lib の単体テストだけに絞ると、クレートの外を `include_str!` で読む統合テストのターゲットを持つ crate でも回った。同じ crate で、渡さないとベースラインが1件も回らなかったこととの対比で確かめた (実測)。その場合、統合テストは変異を殺す数に入らないので、統合テストの有効性は手の変異注入で別に見る (実測)。cargo-mutants を1ファイルと関数名の正規表現に絞って回すタスクランナーのターゲットを足し、新しい純粋関数の生き残りの変異を数えた (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。trait のメソッドが本番の呼び出し元を失っても、実装と spec から呼ばれていれば dead code の警告は出ない。内部のルートも match の腕として生きて見える。品質ゲートの Altitude の観点が見つけ、定義元から呼び出しを辿って確かめた (実測)。仕分けたセッションの解釈: 原文は言語を書いていないが、trait と dead code の警告から Rust と読んでこの節に置いた (推測)
 
 ### GPUI
 
@@ -865,6 +887,10 @@ status: open
 - 2026-11-27の仕分けで、別のリポジトリから届いた (届いたのは2026-11-26)。リリースの後の確認用の一時的な E2E の spec で、Supabase の SSR の cookie (`sb-<ref>-auth-token`、`base64-` の前置、`.N` への分割) から access token を取り出し、backend を直接叩いた (実測)。報告に書かれているのは試したことまでで、取り出し方の詳細は無い。同じまとめの、拒否の層を本文で見分ける件は ISSUE-97 の再発見の節にある
 - 2026-11-30の仕分けで、別のリポジトリから届いた (届いたのは2026-11-27)。Supabase CLI 2.122.0の `supabase db push --db-url` は、migration のファイルごとにトランザクションで包む。手元の素の Postgres に3本 (通る・2文目で落ちる・後続) を当てると、落ちた本は表を作った文まで戻って記帳されず、前の本は残り、後の本は流れなかった。ファイルをまたいだ停止は戻らない。手元の TLS 無しの Postgres へ当てるときは URL に `sslmode=disable` が要る (無いと DbConnectError) (実測。hosted の pooler 経由では未測定)。仕分けたセッションの解釈: この節の、`supabase db push` が未適用の migration を全部流す項と同じコマンドで、こちらは途中の1本で落ちたときに、どこまで残ってどこから流れないかの形。dotfiles で確かめたこと (2026-11-30、worktree 04db704): `home/.claude/references/` に `db push` と `sslmode` を含む行は0件で、対照の `Supabase` は `references/host-environment.md` の42行目に当たった
 - 2026-11-30の仕分けで、別のリポジトリから届いた (届いたのは2026-11-27)。gcloud の既定のプロジェクトが別のリポジトリのプロジェクトを指していた。`--project` を省くと、別のプロジェクトの「0件」を作業中のリポジトリの結果として読むところだった。プロジェクト ID は追跡ファイルから変数に読み、値を表示せずに毎回 `--project` で渡した (実測)。報告者の提案: クラウドの CLI を複数のプロジェクトで使う環境では、読み取りでも `--project` を必須にする規範を置く。根拠は、既定のプロジェクトが別のリポジトリのものを指していた件 (実測)。dotfiles で確かめたこと (2026-11-30、worktree 04db704): `home/.claude/` の CLAUDE.md・rules・references で `gcloud` と `--project` は0件で、対照として `gh api` は `references/tool-claude-code.md` などに当たった。このホストの gcloud の設定は、プロジェクト ID を表示しうるので読んでいない。仕分けたセッションの解釈: この節の、Stripe CLI がグローバルな login のまま別のアカウントを聞き続けた項と同じく、CLI のグローバルな既定が作業中のリポジトリと別の相手を指す形で、こちらは読み取りの結果が別のプロジェクトの0件として返る。グローバル CLAUDE.md の65行目 (検査が何を何件見たかを確かめる) の実例でもある。同じまとめの、IaC の0件を実環境の0件と読まない件は ISSUE-97 の再発見の節に置いた
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。Supabase の pg_cron から pg_net で Edge Function を呼ぶ構成では、関数の応答の本文が `net._http_response` に残る (観測した環境では約6時間)。読み取りだけの SQL で応答の summary を読めるので、ログの権限を持たないトークンでも周回の結果と、新旧どちらの関数が動いたか (応答のキーの集合の違い) を確かめられた (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。Supabase の Logs Explorer で「関数名で絞った」結果は、Postgres の層 (pg_cron の起動の SQL) や edge function の層 (HTTP のステータス) を返し、関数の中の console 出力 (function の層) ではなかった。失敗のログを見たいときは層を指定する。また、関数の中の認可を検証する道具 (認証なしで要求を送り401を期待するもの) は、そのまま edge function の層の warning として残るので、時刻で道具の実行と突き合わせないと異常に見える (実測)。仕分けたセッションの解釈: この節の、Supabase CLI の supabase start で Edge Function の console のログを docker logs で見る項はローカルのコンテナの話で、こちらは Logs Explorer の層の選び方の話
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。Supabase の Auth (GoTrue) の版は、project の `<project URL>/auth/v1/health` を anon key の `apikey` ヘッダーで GET すると `{version, name, description}` で読める。Management API の `/v1/projects/{ref}/health` は PAT に `project_admin_read` が要り、最小権限の PAT では403になる (実測)。hosted の Supabase の Auth の版と設定、DB の前提を、書き込みをせずに読む道具 (シェル + 応答の許可リストの取り出し + read only の SQL) を作り、3つの環境で回した (実測)。報告者の提案: Supabase を使うリポジトリの hosted の読み取りの道具は、Auth の版を Management API の health ではなく project の `/auth/v1/health` から読む形を既定にする。最小権限の PAT で動くため (実測)。仕分けたセッションの解釈: この節の、Management API の OpenAPI が各 operation に x-fga-permissions を持つ項と同じく、Management API の操作ごとに要る権限の話
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。PostgREST の設定 (role の pgrst.* の設定) の読み直しを確かめる変異で、明示の `notify pgrst, 'reload config'` を外しても緑のままだった。Supabase のイベントトリガー pgrst_ddl_watch が DDL のたびに 'reload schema' を通知し、PostgREST v16.5は schema の読み直しのときにも設定を読み直すため。DDL を含まない手順では notify を外すと赤になった (実測)。仕分けたセッションの解釈: 片方を外す変異がもう片方に覆われて緑になる一般形は `rules/testing-practices.md` の「多層防御や同じ役目の処理が2か所にあると」で始まる項が持つ。新しいのは、覆う側の経路が Supabase のイベントトリガーとして既定で居る点
 
 ### Vercel
 
@@ -897,9 +923,13 @@ status: open
 - 操作の前に取ったクラッシュダンプとイベントの件数をベースラインにし、操作の後に増えていないことで異常終了しないと判定し、プロセスの起動時刻が変わらないことで途中の再起動を除いた (実測)
 - オフラインの起動で「ある処理が走らない」ことの判定は、ネットワークを戻す前にゲストの中のスクリプトでログを数えると、まだ走っていないだけの場合と区別できる (実測)
 - ssh の既定のシェルが cmd の Windows のホストに `pwsh -Command "... | ..."` を送ると、パイプを cmd が解釈して壊れる。スクリプトのファイルを送って `pwsh -File` で走らせると確実 (実測)
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。bash の単一引用符の中に PowerShell の `''` (単一引用符のエスケープ) を書くと bash が消す。リモートの検証コマンドも .ps1 ファイルに書いて送る (実測)。仕分けたセッションの解釈: 親の項と同じ手当て (スクリプトのファイルを送って走らせる) に、リモートの cmd のパイプの解釈ではなく手元の bash の引用の解釈という別の壊れ方から着いた形
 - PowerShell で `$home` を変数名に使うと、読み取り専用の自動変数 `$HOME` と大文字小文字を区別せずにぶつかる (実測)
 - PDB の無いリリースビルドのクラッシュを、イベントログのフォールトのオフセットと exe の逆アセンブル (llvm-objdump、ImageBase + オフセット) で調べ、落ちた命令の並びの形から埋め込みの DB の割り当て関数を特定した。最寄りのシンボル名は無関係な名前が付くので信じない (実測)
 - 報告者の提案: PDB を artifact に残さないリリースビルドでも、命令の形で特定できない場合に備えて、PDB を別の保管先 (CI の非公開の artifact など) に残す運用を検討する (推測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。2台目の端末が要る QA を、同じ Windows VM の別のローカルユーザーで代用した。keyring と %LOCALAPPDATA% がユーザーごとに分かれ、2セッションで1プロセスずつ動いた (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。別の Windows ユーザーの起動を待つとき、プロセスの有無と当日のログのファイルの有無のどちらかで発火する1分ごとのポーリングにした。起動直後に自分で再起動するアプリでも取りこぼさなかった (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。`Get-ChildItem` の Length は、ほかのプロセスが書き込み中のファイルで古い値 (0) を返した。長さと中身は FileShare.ReadWrite で開いて読む (実測、Windows 11)
 
 ### Tauri と WebView2
 
@@ -911,6 +941,7 @@ status: open
 - 報告者の提案: E2E の生成の手順の参照に、Tauri (WebView2) のアプリへ Playwright を CDP でつなぐ経路として「HKCU の WebView2 の policy で開く。環境変数は効かない。additional_browser_args は既定を置き換える」を足す。Tauri のアプリを持つリポジトリで同じ遠回りを踏みうる (原文に根拠の札は無い)
 - 2026-11-23の仕分けで、別のリポジトリから届いた。裏にある WKWebView のウィンドウを HMR の直後に screencapture すると、前の描画のまま写ることがあった。撮った画像の中身で切り替わったことを確かめてから判定する (実測)
 - 2026-11-27の仕分けで、別のリポジトリから届いた (届いたのは2026-11-26)。macOS の System Events の entire contents では、Tauri の WKWebView の中身 (ボタン等) が AX の木に出てこず、AXPress で狙えなかった (実測)。ホストの画面で目視の確認のために操作しようとした件で、座標クリックの件は ISSUE-133 の「ホスト環境」節に置いた。仕分けたセッションの解釈: 「その他のツール」節の、`prlctl send-key-event` では WKWebView の Tab がボタンへ移らなかった項と合わせると、WKWebView のボタンを外から押せなかった報告がキーボードと AX の2経路で届いたことになる
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-03)。Tauri の updater の版の後退を `version_comparator` や `allowDowngrades=false` で止める案は効かない。comparator には latest.json の自己申告の版しか渡らず (tauri-plugin-updater 2.10.1の updater.rs:530)、minisign の署名はバイト列だけを縛るので、同じ鍵で署名した過去の資産は全部「本物」として通る。allowDowngrades は出荷済みの古い MSI の側に焼かれた設定で決まる。版を縛るには署名の trusted comment の版を読むか、配信の書き込み経路をリポジトリの外 (workload identity の連携の条件・ruleset・vault) で縛る (実測。コードを読んで確かめた)
 
 ### その他のツール
 
@@ -1008,6 +1039,10 @@ status: open
 - exFAT は拡張属性を持てないので、macOS がファイルごとに4KBの `._<名前>` (AppleDouble、中身は com.apple.provenance) を作る。exFAT のフォルダを一覧・監視するコードは `._` を除く必要がある (実測)
 - SD カードでは SQLite の synchronous=FULL と FULL + fullfsync の速さが変わらず、fullfsync がカードのキャッシュまで届いているかは速さからは分からない (実測)
 - ディスクイメージを外すときは `hdiutil info` の image-path と device の対応を見て `hdiutil detach /dev/diskN` で外すと、保護しているマウント先のパスをコマンドに書かずに済む (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。macOS 26で、APFS と exFAT のディスクイメージ上の renamex_np(RENAME_EXCL) と getattrlist の VOL_CAP_INT_RENAME_EXCL を C の書き捨てで測った (実測)。macOS 26の exFAT (mount に fskit と出る) は VOL_CAP_INT_RENAME_EXCL を valid=1、capability=0 と申告する。renamex_np(RENAME_EXCL) は、行き先が無いと ENOTSUP で何も動かない。行き先があるときは EEXIST が返るが、能力の申告が「持たない」なので、確かめと置き換えが1手である証拠にはならない。上書きしない移動を exFAT でもしたいなら、mkdir で行き先を排他に取ってから、自分が作った空のフォルダへ rename する形などの代わりが要る (実測)。報告者の提案: ファイルを動かす機能の設計の参照に「macOS の exFAT は RENAME_EXCL を持たない (macOS 26の実測)」を足す。上書きしない移動を前提にした設計は、外付けで崩れる (実測)。仕分けたセッションの解釈: この節の、macOS 26では exFAT が FSKit のドライバでマウントされ mount の属性に fskit と出る項の続き
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。「確かめてから rename」の隙は、APFS の2スレッドの競争で20,000回中18,941回、空のフォルダを黙って置き換えた。renamex_np(RENAME_EXCL) では0回だった (審査役と設計役の実測)。審査役が設計役の主張を実際に動かして反証した。たとえば「上書きしない rename なら事前の確かめは要らない」に対し、行き先が元と同じ場所だと RENAME_EXCL でも0 (成功扱い) が返ることを見つけ、事前の確かめを残す結論に直した (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。macOS 26の exFAT では、0バイトのファイルの ino が u64::MAX から順に下がる作り物の値になり、同じファイルを指す印として使えない。中身のあるファイルとフォルダの ino は、rename の前後とマウントし直したあとで保たれた。ファイルの同一性を ino で見る設計は、exFAT の空のファイルで崩れる (実測)
+- 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。別のボリュームへの renamex_np(RENAME_EXCL) は、行き先に同じ名前があると EXDEV より先に EEXIST を返す。読み取り専用のボリュームでは EROFS (実測)
 
 ### macOS の画像の色と ICC
 
@@ -1029,6 +1064,13 @@ status: open
 2026-11-23に仕分けた分で届いた。
 
 - 2026-11-23の仕分けで、別のリポジトリから届いた。notify 8.2.2の macOS FSEvents (APFS) は、ファイルを書いている間にイベントを出さず、作成時と閉じたときの2回だけだった。「最後のイベントから一定時間静か」のまとめ方では書きかけを読む。代わりに観測時に更新日時を見て「書かれている途中」を判定した (実測、委譲先の測り)。同じ環境で、監視を始める20ms未満前の変更が始めたあとにイベントとして届いた。監視のテストは時間待ちでなく、合図のファイルの束を待ってから操作する形にすると安定した (実測、委譲先の測り)。notify 8.2.2の FSEvents の callback は FFI の境界で panic を受け止めず、UTF-8 でないパスや未知のフラグで panic すると run loop のスレッドだけが死に、watcher の drop が戻らなくなる (実測、委譲先の測り)。止める側は手放しを別スレッドで行い、待たない形にした
+
+### Terraform の plan と state
+
+2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。
+
+- terraform plan の判定を「差分が狙った resource の1か所だけ」にしておくと、コードにも live にもあるのに state にだけ無い resource のような前からのずれが apply に紛れ込まない (実測)
+  - 仕分けたセッションの解釈: 前後の差分を狙ったものだけに絞って判定する考え方は、この Issue の「GitHub の CLI とリポジトリの管理」節の、必ず変わるキーを jq の walk で落としてから diff し残った差分だけを読む項と同じ向き
 
 ## タスク
 
