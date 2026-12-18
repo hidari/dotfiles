@@ -34,6 +34,10 @@
       "Bash(gh pr view *)",
       "Bash(gh pr diff *)",
       "Bash(gh pr list *)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh issue status *)",
+      "Bash(gh issue close *)",
       "Bash(pnpm vitest run *)",
       "Bash(pnpm test *)",
       "WebSearch"
@@ -41,8 +45,6 @@
     "deny": [
       "Bash(npx *)",
       "Bash(npm *)",
-      "Bash(gh issue close *)",
-      "Bash(gh issue comment *)",
       "Bash(gh issue create *)",
       "Bash(gh issue delete *)",
       "Bash(gh issue develop *)",
@@ -57,7 +59,8 @@
       "Bash(pkill *)"
     ],
     "ask": [
-      "Bash(gh issue *)"
+      "Bash(gh issue -*)",
+      "Bash(gh issue comment *)"
     ],
     "defaultMode": "auto"
   },
