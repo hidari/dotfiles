@@ -32,6 +32,7 @@ SSH の側は同じ日に済ませた(マシンローカルの設定で、追跡
 - Administration: none でも、同じ endpoint は 200 を返し、中身の入った `bypass_actors` を伏せずに返す。この endpoint に要る権限は `x-accepted-github-permissions: metadata=read` だった。読み手はリポジトリの admin
   - 2026-11-23の仕分けで、別のリポジトリから同じ型の再報告が届いた。GitHub の ruleset の API がトークンの権限不足のときに bypass_actors を伏せるかを、迂回できる相手を1件持つ ruleset を使い捨てのリポジトリに作って確かめた (実測)。fine-grained のトークンに要る権限は応答ヘッダ `x-accepted-github-permissions` を見れば推測せずに分かり、`rulesets/{id}` の GET は metadata=read だけで通って、Administration が無くても bypass_actors を伏せずに返した (実測)
 - Administration: none だと `GET actions/permissions` は 403 になる(要るのは `administration=read`)。ruleset の作成と Environment の作成も 403 になる
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-04)。GitHub の tag ruleset の対象を API (fine-grained PAT) で PUT して広げようとした (実測)。GitHub のリポジトリの role が admin でも、fine-grained PAT に Administration の書き込み権が無いと ruleset の PUT は403になる。GET の permissions.admin は role しか表さないので書き込みの可否の証拠にならない (実測)。仕分けたセッションの解釈: Administration の無いトークンで ruleset の書き込みが403になるのは、この項 (ruleset の作成の403) と、「配置して確かめたこと」節の「強いトークンには Administration が無い」で始まる項 (リポジトリの設定の PATCH の403) と同じ型。新しいのは、既存の ruleset の PUT も同じく止まることと、GET の permissions.admin を書き込みの可否の証拠に使えないこと (permissions.admin の語は docs/issues と home/.claude で0件だった)。報告者が使ったトークンが dotfiles の shim のものかは報告に書かれておらず、確かめていない
 - 応答ヘッダの `x-accepted-github-permissions` で、その endpoint に要る fine-grained の権限が分かる
 
 ### 配置の前の棚卸しで分かったこと(2026-11-23)
@@ -95,6 +96,7 @@ SSH の側は同じ日に済ませた(マシンローカルの設定で、追跡
 - 2026-12-02の仕分けで、別のリポジトリから届いた (届いたのは2026-12-01)。gh-token-shim 経由では Actions の jobs API と environments API が404になった (実測)
   - 仕分けたセッションの解釈: この節の「別のリポジトリの作業で、権限の表の抜けが2つ見つかった」の項の子 (2026-11-26の仕分け) は、CI の結論を `gh run view --json jobs` で読めたと書いている。「決めたこと(2026-11-22、ユーザー)」節は、普段使いのトークンに Actions と Environments の read を足すと決めている。この報告の404はどちらとも食い違って見えるが、報告者がどの持ち主のリポジトリで、どの endpoint を、どのトークンで叩いたかは報告に書かれておらず、切り分けていない。この Issue に出てくる404の経路のうち、設定に無い持ち主の読み取りが既定の持ち主のトークンへ落ちる形 (この節の「設定から外した org のリポジトリは」で始まる項) と、org の承認を受ける前のトークンでリポジトリの GET が404だった形 (タスクの、自分が管理していない org の項の子) が当てはまる可能性はある (推測)。Set up job の Image: の行で読む手当ては ISSUE-134 の「GitHub Actions と Node の版」節の、ubuntu-latest の移行の告知の項の子に置いた
   - dotfiles で確かめたこと (2026-12-02、origin/main 9d5e5e2): `scripts/gh-token-shim/` を大文字小文字を区別せずに引くと、`jobs` は0件、`environment` は README の2行 (背景と、強いトークンに Administration を付けない説明)、`404` は gh の冒頭のコメント1行だった。docs/issues と home/.claude で `Image:` は ISSUE-134 の1行だけだった
+  - 2026-12-18の仕分けで、別のリポジトリから届いた (届いたのは2026-12-02)。ハーネスの gh の shim で読めない項目 (repo の variables、environments) は、run の job のログ (runner の Image の行) と、environment を持つ job が拒まれずに進んだ事実で代わりに確かめられる (ドキュメントのみ。job のログは run の完了まで取れなかった)。報告者の提案: gh の shim で読めない API の代わりの読み方 (job のログの Image の行など) を、shim の制限の一覧の側に並べておく (推測)。仕分けたセッションの解釈: 親の項と同じ型の再報告で、親に無いのは、読めない項目に repo の variables が入っていることと、environment を持つ job が拒まれずに進んだことを代わりの確かめ方にする形。Image の行で読む手当ては ISSUE-134 の「GitHub Actions と Node の版」節の、ubuntu-latest の移行の告知の項の子と同じ形。提案の「shim の制限の一覧」は scripts/gh-token-shim/README.md の「分かっている制限」にあたると読んだ (推測)。報告の「ハーネスの gh の shim」が dotfiles の gh-token-shim かは報告に書かれておらず、確かめていない
 
 ## タスク
 
