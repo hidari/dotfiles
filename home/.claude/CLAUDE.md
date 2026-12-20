@@ -1,6 +1,6 @@
 # CLAUDE.md — Claude Code 開発ガイドライン
 
-このファイルは、Claude Code に対して、すべてのプロジェクトに適用されるグローバルガイダンスを提供します。
+このファイルは、Claude Code と Codex に対して、すべてのプロジェクトに適用されるグローバルガイダンスを提供します。Claude Code 以外では、Claude Code 固有の道具（skill・subagent・AskUserQuestion など）が無ければ同等の手段に読み替え、「プロジェクトの CLAUDE.md」は AGENTS.md も指します。
 
 各カテゴリには判定に要る規範だけを置く。手当ての詳細と一次実測は、カテゴリ冒頭で名指しする `~/.claude/references/` のファイルが持ち、規範の文面は再掲しない。
 
@@ -65,7 +65,7 @@
   - 他人が書いた確認コマンドも同じ。skill や手順書が示すパターンをそのまま実行して得た 0 件を信じず、対象側の実記法と突き合わせてから使う
   - 合成した対照・プローブは検証対象と同じ構造上の位置に置く。位置が違うと狙った機構ではなく別経路で成立し、機構を外しても緑になる
   - 非 0 件も証明にならない。テストの実行件数を「実行された」ことの証明に使わず、件数ではなく実行されたテストの ID 集合を pin する
-- パイプ・連結・コマンド置換の成否で判定するコマンドを組むときは、成否と状態が沈黙して失われる経路を先に潰すこと。これまで塞いだのは成否が隠れる・後続が飛ぶ・プロセス境界を越えない・パースが静かに欠ける（踏んだ記録で網羅ではない）。手当ては `~/.claude/references/observation.md` の「Bash コマンドの沈黙経路」節と `~/.claude/references/observation-shell.md` が持つ
+- パイプ・連結・コマンド置換の成否で判定するコマンドを組むときは、成否と状態が沈黙して失われる経路を先に潰すこと。これまで塞いだのは成否が隠れる・後続が飛ぶ・プロセス境界を越えない・パースが静かに欠ける（踏んだ記録で網羅ではない）。手当ては `~/.claude/references/observation.md` の「Bash コマンドの沈黙経路」節と `~/.claude/references/observation-shell.md` が持つので、組む前に開く
 - 道具の罠は `~/.claude/references/tools.md` の索引が場面ごとに持つ。結果が想定外のとき・/goal の条件・auto mode の拒否・GitHub 設定で引く
 - shell-out / 外部CLIオーケストレーション（`Command`/subprocess 起動、ssh/scp 連鎖、cmd.exe/sh のクォート・連結を組み立てるコード）は、純粋ロジックのユニットテストが緑でも「完了」としないこと
   - full chain を実環境で一度 live smoke 実行し、シェル/CLIのセマンティクスがランタイムで壊れていないことを確認する。subagent-driven で委譲する場合も各境界の検証に含める
@@ -105,9 +105,9 @@
 - 複雑な問題の検証には subagent を積極的に使用する。Agent / Task tool と Workflow の使用はこの記述をもって恒久的に許可済みとし、都度の確認は要らない
   - ただし派生は 1 段まで。subagent として起動された側はさらに subagent を spawn しないこと
 - 複数タスクにまたがる大きな実装プランは `superpowers:subagent-driven-development`（Subagent-Driven）で実行し、各境界でfmt+test緑をコントローラ側が検証し、報告とgit statusを突合してからコミットする。小さいプランは自分で直接実行してよい
-  - subagent への brief を書くときは、`~/.claude/references/delegation.md` の「brief を書くときの手当て」節を引く
-  - subagent に環境の制約（認証が引き継げない・特定の API が使えない・隔離下で参照できない等）を伝えるときは、回避を試みることの禁止を併記すること
-  - レビューや検証を並列 subagent へ委譲するとき、実験はリポジトリ本体ではなく隔離コピーで行わせること
+- subagent への brief を書くときは、`~/.claude/references/delegation.md` の「brief を書くときの手当て」節を引く
+- subagent に環境の制約（認証が引き継げない・特定の API が使えない・隔離下で参照できない等）を伝えるときは、回避を試みることの禁止を併記すること
+- レビューや検証を並列 subagent へ委譲するとき、実験はリポジトリ本体ではなく隔離コピーで行わせること
 
 ## [MUST GLOBAL] 攻撃者が使える面を最小に保ち防御を 1 層に頼らない
 
