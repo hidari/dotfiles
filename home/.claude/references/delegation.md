@@ -119,7 +119,6 @@ subagent はツールを一切使わずに `~/.claude/CLAUDE.md` の本文と由
 
 - 持ち物で分ける: brief にファイルの持ち物の一覧を書き、テストは自分の持ち物のファイルを1つずつ回させ (全体のゲートは禁止)、変異は origin を外した clone に自分のファイルを写して当てさせると、衝突せずに終わった (実測)。worktree が lint を壊すリポジトリで隔離を使わず、この規律に「変異は cp と cmp で戻させて git checkout を禁じる」「index を触る変異は、変異の前と同じ git status に戻ることで判定させる」「全体のゲートはコントローラが1回だけ回す」を足して5組で回すと、5組とも狙ったテストだけが赤くなり、最後の全体のゲートは緑だった (実測)
 - 並列の修正役へ渡す前に、許すキーの集合や正規表現などの値をコントローラが決めて brief に書くと、解釈が割れなかった (実測)
-- Workflow で、触るファイルが分かれる2つの変更 (コアのロジックと、CSS と e2e) を同じツリーで並べて実装させ、各ラインに独立したレビューを付けた (実測。うまくいったかは未記録)
 - worktree が lint を壊す機序: Workflow の isolation: worktree はリポジトリの中の `.claude/worktrees/` に作るので、走っている間にルートで `biome lint .` を打つと、worktree の biome.json を入れ子のルート設定として見つけて止まる。node_modules の symlink を置いた worktree は変更ありと見なされて自動では消えず、`worktree-wf_*` のブランチも残る (実測。報告日は未記録、Claude Code と Biome の版は未記録)
 - pre-commit の stash の機序: pre-commit は、コミットの間 staged でない変更を stash して戻す。並行して作業ツリーを編集している subagent がいる間にコミットすると、編集中の変更が一時的に消える。並行のタスクが終わるまでコミットを待って避けた (報告者の札は「ドキュメントのみ」で、根拠は pre-commit の出力の "Stashing unstaged files"。pre-commit の版は未記録)。worktree で隔離する手もある
 - pre-commit の stash の手当て: implementer にはコミットさせず、触るディレクトリを分けてコントローラが `git add <dir>` ごとにコミットすると、stash の巻き込みが起きず、報告のファイル数と git status の行数で検算できた (実測)
