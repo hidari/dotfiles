@@ -23,21 +23,28 @@ ISSUE-126 で、他のリポジトリのセッションが終わるたびに知�
 
 2026-12-14〜2026-12-19に届いた38件は仕分けずに `.in-progress/` に置いたまま止めた。
 
+### 決めたこと (2026-12-20、ユーザー、2回目)
+
+- agentic-coding-tools の cross-repo-learnings skill は、すぐには消さない。しばらく非推奨 (廃止予定) にしてから消す
+- 受け箱を前提にした Issue は、ISSUE-88・130・132・133・134・144・146 をタスクを消化せずに閉じ、溜まった知見はその時点の記録として残す。ISSUE-100 はゲートの skill の改善という本筋が受け箱に依存しないので残す。採否台帳のツール (scripts/knowledge-ledger) は撤去する
+- 高くつく罠を書く手動の経路に、新しい仕組みは作らない。ふだんは踏んだリポジトリのメモリか CLAUDE.md に書く。全リポジトリで効くとユーザーが判断したときだけ、そのセッションに dotfiles への委譲 (エージェント間メッセージングか in-repo Issue の起票。非公開の運用の文書に既にある経路) を頼む
+
 ## タスク
 
 - [x] feedbacks-outbox と feedbacks-box の hook を user スコープの settings.json から外し、hook の本体・配線・テストを同じコミットで消す。消した hook だけが使っていた hook_git の引数を外し、config-guard の docs_layout の docstring とテストの例から受け箱の名前を外す
 - [x] 各リポジトリへ知見のまとめを書かせる指示 (private-ops の運用の文書にある、cross-repo-learnings skill でまとめを書く指示) を外す。private-ops はユーザーの管理 (2026-12-20にユーザーの許可を得て外した)
-- [ ] agentic-coding-tools の cross-repo-learnings skill を残すか消すかを決め、決めたことを agentic-coding-tools へ渡す (dotfiles の apm.yml からは2026-12-20に外し、user スコープには展開されなくなった)
+- [ ] agentic-coding-tools の cross-repo-learnings skill を非推奨 (廃止予定) にし、しばらくしてから消す。agentic-coding-tools への修正の進め方は dotfiles で決めて渡す (dotfiles の apm.yml からは2026-12-20に外し、user スコープには展開されなくなった)
 - [x] 受け箱の `.in-progress/` の38件を、仕分けずに捨てる。受け箱のディレクトリと、それを前提にした ignore や検査の扱いを畳む (2026-12-20。38件と受け箱のディレクトリは追跡外なので PR の前に手元で消し、ignore の行はこの後で外した)
-- [ ] M12 の ISSUE-132・133・134・144・146 と、受け箱の仕分けを前提にした open の Issue (ISSUE-88・100・130 など) を、閉じるか残すか1本ずつ決める。溜まった知見は、その時点の記録として残すのを既定にする
-- [ ] 高くつく罠だけを明示的に書く手動の経路の置き場を決める
+- [x] M12 の ISSUE-132・133・134・144・146 と、受け箱の仕分けを前提にした open の Issue (ISSUE-88・100・130 など) を、閉じるか残すか1本ずつ決める。溜まった知見は、その時点の記録として残すのを既定にする (2026-12-20。7件を閉じ、ISSUE-100 を残し、scripts/knowledge-ledger を撤去した)
+- [x] 高くつく罠だけを明示的に書く手動の経路の置き場を決める (2026-12-20。新しい仕組みは作らない。「決めたこと (2026-12-20、ユーザー、2回目)」節)
 - [ ] 受け箱と仕分けの手順を前提にしたメモリを、畳んだ後の状態に合わせて訂正する
 
 ## 関連
 
 - ISSUE-97: 親。知見を集めて磨く方向の Issue
 - ISSUE-126: 受け箱の送る側と仕分ける側の設計 (closed)
-- ISSUE-146: 採否の裁定の手順 (未完)
-- ISSUE-132、ISSUE-133、ISSUE-134、ISSUE-144: M12 の、受け箱の知見を行き先へ渡す Issue
-- ISSUE-88、ISSUE-100、ISSUE-130: 受け箱の仕分けや hook を前提にした Issue
+- ISSUE-146: 採否の裁定の手順 (closed。この Issue の決定でタスクを消化せずに閉じた)
+- ISSUE-132、ISSUE-133、ISSUE-134、ISSUE-144: M12 の、受け箱の知見を行き先へ渡す Issue (closed。同上)
+- ISSUE-88、ISSUE-130: 受け箱の仕分けや hook を前提にした Issue (closed。同上)
+- ISSUE-100: マージ前ゲートの dispatch のテンプレート。受け箱に依存しない本筋があるので残した
 - ISSUE-46: マイルストーン表。この Issue は M12 に入る
