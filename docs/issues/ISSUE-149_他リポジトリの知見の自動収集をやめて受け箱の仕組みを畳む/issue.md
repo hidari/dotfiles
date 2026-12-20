@@ -26,8 +26,8 @@ ISSUE-126 で、他のリポジトリのセッションが終わるたびに知�
 ## タスク
 
 - [x] feedbacks-outbox と feedbacks-box の hook を user スコープの settings.json から外し、hook の本体・配線・テストを同じコミットで消す。消した hook だけが使っていた hook_git の引数を外し、config-guard の docs_layout の docstring とテストの例から受け箱の名前を外す
-- [ ] 各リポジトリへ知見のまとめを書かせる指示 (private-ops の運用の文書にある、cross-repo-learnings skill でまとめを書く指示) を外す。private-ops はユーザーの管理
-- [ ] agentic-coding-tools の cross-repo-learnings skill を残すか消すかを決め、決めたことを agentic-coding-tools へ渡す
+- [x] 各リポジトリへ知見のまとめを書かせる指示 (private-ops の運用の文書にある、cross-repo-learnings skill でまとめを書く指示) を外す。private-ops はユーザーの管理 (2026-12-20にユーザーの許可を得て外した)
+- [ ] agentic-coding-tools の cross-repo-learnings skill を残すか消すかを決め、決めたことを agentic-coding-tools へ渡す (dotfiles の apm.yml からは2026-12-20に外し、user スコープには展開されなくなった)
 - [x] 受け箱の `.in-progress/` の38件を、仕分けずに捨てる。受け箱のディレクトリと、それを前提にした ignore や検査の扱いを畳む (2026-12-20。38件と受け箱のディレクトリは追跡外なので PR の前に手元で消し、ignore の行はこの後で外した)
 - [ ] M12 の ISSUE-132・133・134・144・146 と、受け箱の仕分けを前提にした open の Issue (ISSUE-88・100・130 など) を、閉じるか残すか1本ずつ決める。溜まった知見は、その時点の記録として残すのを既定にする
 - [ ] 高くつく罠だけを明示的に書く手動の経路の置き場を決める
