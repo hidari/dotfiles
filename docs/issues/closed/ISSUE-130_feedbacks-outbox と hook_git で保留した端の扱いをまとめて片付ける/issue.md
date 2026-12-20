@@ -1,8 +1,12 @@
 ---
-status: open
+status: closed
 ---
 
 # fix: feedbacks-outbox と hook_git で保留した端の扱いをまとめて片付ける
+
+## クローズ理由 (2026-12-20)
+
+2026-12-20にユーザーが、他リポジトリの知見の自動収集をやめ、受け箱の仕組みを畳むと決めた (ISSUE-149)。保留した4件のうち3件は、同じ日に撤去した feedbacks-outbox の hook の扱いで、前提を失った。残る1件 (hook_git の main_checkout_root が common dir を持つリポジトリで None を返す端) は影響が小さいので、見張りを残さずにタスクを消化せずに閉じる。
 
 ## 背景
 
