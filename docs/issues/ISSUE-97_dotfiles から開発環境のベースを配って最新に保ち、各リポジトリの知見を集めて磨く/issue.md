@@ -512,7 +512,7 @@ stale な記述の検出には使わない。ISSUE-115 の試験で、過去形�
 - ISSUE-86 (closed): `.gitleaks.toml` の写しを PUBLIC のリポジトリへ置き、PRIVATE には既定ルールだけの設定を置いた展開。写しか参照かの切り分けで方針が変わりうる (変わるのは内容で、着手順ではない)
 - ISSUE-50: ruleset の汎用定義を dotfiles に置き、各リポジトリへ適用する計画を持つ。対象のリポジトリは実行時に取得するので、母集団の決定とも重なる
 - ISSUE-83 と ISSUE-71: SessionStart へ告知を足すときの前提
-- ISSUE-88 と ISSUE-89 (ISSUE-89 は closed): 委譲による収集の実例 (もう1つの経路は ISSUE-126 の受け箱)
+- ISSUE-88 と ISSUE-89 (どちらも closed。ISSUE-88 は2026-12-20に ISSUE-149 の決定でタスクを消化せずに閉じた): 委譲による収集の実例 (もう1つの経路は ISSUE-126 の受け箱)
 - ISSUE-77 (closed): 配布済みの skill と dotfiles のフック実装が食い違う件。同種の drift にあたる
 - ISSUE-90: 配布物の形が変わったことに気づく層
 - Issue 42 (closed): 外部ストレージと SessionStart の注入の前例
@@ -521,7 +521,7 @@ stale な記述の検出には使わない。ISSUE-115 の試験で、過去形�
 - agentic-coding-tools の ISSUE-36: 消費側へ要求する取り付けの棚卸し。型 3 (写しの drift) が重なる。型 6 (配布層自体) の鮮度は ISSUE-101 が持つ
 - agentic-coding-tools の ISSUE-22: deploy 先がホーム直下の 1 箇所しかない
 - ISSUE-48: 足した規範が委譲元のトリガから届くか。再発見の手当ての項から参照した
-- ISSUE-133: 全リポジトリ向けの規範の候補。メモリにも references にも無い知見の本文をシェルの節に置いた
+- ISSUE-133 (closed): 全リポジトリ向けの規範の候補。メモリにも references にも無い知見の本文をシェルの節に置いた。2026-12-20に ISSUE-149 の決定でタスクを消化せずに閉じた
 - ISSUE-46: マイルストーンの表と「検査を取り付ける土台」の節。「決めること」の写しか参照かの項と、仕分けの工程の項から参照した
 - ISSUE-115 (closed): Tirith のフックの撤去。stale の検出の試験の項から参照した
 - agentic-coding-tools の ISSUE-65: キーを使う呼び出しは利用者が `!` で走らせる裁定。Jev の再試験の境界と同じ

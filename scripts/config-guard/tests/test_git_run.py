@@ -18,16 +18,12 @@ from tests.conftest import REPO_ROOT
 _HOOK_PATH = REPO_ROOT / "home" / ".claude" / "hooks" / "hook_git.py"
 
 
-def _load_module(name: str, path: Any) -> Any:
-    spec = importlib.util.spec_from_file_location(name, path)
+def _load_hook_module() -> Any:
+    spec = importlib.util.spec_from_file_location("hook_git_under_test", _HOOK_PATH)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-def _load_hook_module() -> Any:
-    return _load_module("hook_git_under_test", _HOOK_PATH)
 
 
 def test_strips_git_location_vars(monkeypatch: pytest.MonkeyPatch) -> None:
