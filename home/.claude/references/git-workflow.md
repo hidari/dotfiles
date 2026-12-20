@@ -50,10 +50,6 @@ heredoc は中身が command 文字列を通るので回避にならない。
 
 対象コマンドの一覧・機構・発火条件の実測は skill `dev-workflow:commit-and-pr-message` が持つ。
 
-## push の完了確認
-
-手当ては `~/.claude/references/observation.md` の「成否が隠れる」項が持つ。
-
 ## squash マージ後の取り込み確認
 
 `git cherry` は squash で patch-id が変わるため信用できない。

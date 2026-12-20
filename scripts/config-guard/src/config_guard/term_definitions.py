@@ -40,7 +40,6 @@ _NAMES_THE_DEFINITION = "定義を持つ場所を名指ししている"
 # (語, リポジトリ相対パス) -> なぜ問題にならないか。
 # 新しい出現は報告されるので、手当てしてからここへ足す。
 ACKNOWLEDGED: dict[tuple[str, str], str] = {
-    ("変異注入", "home/.claude/CLAUDE.md"): "委譲カテゴリの当該行が括弧で操作的定義を併記している",
     ("変異注入", "home/.claude/references/observation.md"): _NAMES_THE_DEFINITION,
     ("変異注入", "home/.claude/references/testing.md"): _NAMES_THE_DEFINITION,
     ("変異注入", "home/.claude/references/delegation.md"): _NAMES_THE_DEFINITION,

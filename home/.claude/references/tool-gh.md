@@ -47,15 +47,6 @@ private のリポジトリで GitHub Pages を有効にするとき、Org やリ
 - 棚卸しの手順に、private のリポジトリで Pages が有効になっていないか (`GET repos/{owner}/{repo}/pages`) と、gh-pages に deploy の対象以外のファイルが残っていないかを入れる (提案)
 - 一覧の側からは、`gh api 'user/repos?affiliation=owner,organization_member'` が返す `has_pages` を private と public に分けて数えられた。public の側が true を返すことを対照にした (2026-10-23に確かめた。gh-pages のブランチの中身は見ていない)
 
-## リポジトリの移管
-
-GitHub のリポジトリを REST の transfer API で organization へ移すときに開く。
-
-- 完了の確かめ方と前後の diff: 個人アカウントの private のリポジトリを organization へ移し、前後で repo の設定 (ruleset、rules/branches、Environments と保護、secret と variable の名前、Actions の権限、webhook、deploy key、collaborator、autolink、repo 本体) を JSON に写し、id・URL・タイムスタンプ・owner など必ず変わるキーを jq の walk で落としてから diff すると、残った差分だけが読むべきものになった。transfer の POST の応答は旧い owner の full_name と null の visibility を返し、移管は非同期なので、新しい名前で GET し直してはじめて完了が分かる (実測。21ファイル中20が一致し、差分は repo 本体の4項目)
-- 変わらなかったもの: ruleset の id と bypass_actors、Environment の保護とブランチの制限、secret と variable の名前は移管の前後で変わらず、rules/branches の ruleset_source は新しい owner の名前に変わるだけで、ruleset_source_type は Repository のままだった (実測)
-- 変わったもの: allow_forking が true から false に変わった (org の private の fork の方針が効く)。security_and_analysis は null から6項目とも disabled を明示する形に変わり (実効は同じ)、custom_properties が空で増えたので、「設定は何も変わらない」と仮定しない (実測)
-- 移す手順書には、上の確かめ方に加えて、release の一覧の API を引く action が移管の後に落ちうることを入れる (提案)
-
 ## 公開された攻撃の IOC を照合する
 
 公開されたサプライチェーン攻撃や CI 乗っ取りの記事の IOC を、自分のリポジトリやアカウントや Org へ照合するとき、revert と run の削除で痕跡を消す攻撃の跡を探すときに開く。報告日は未記録、gh の版は未記録。

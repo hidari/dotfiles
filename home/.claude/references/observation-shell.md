@@ -2,8 +2,6 @@
 
 `~/.claude/references/observation.md` の「Bash コマンドの沈黙経路」節の続き。
 
-あちらと同じく、コマンドを組む前に開く。
-
 ## 文字列の中のコマンド置換が `$?` を上書きする
 
 終了コードを、同じ文字列の中のコマンド置換と並べて書くときに踏む。
@@ -25,7 +23,7 @@ minify されたファイルや1行のカタログに `grep -c` を使うと、�
 日本語のパスを含む git の出力 (`--name-only`・`ls-tree`・`--stat`・diff のヘッダ・`ls-files`) を、grep や Read や別の git コマンドへ渡すときに踏む。受け方の canonical は `~/.claude/references/observation.md` の「パースが静かに欠ける」項 (NUL 区切りで受ける) で、`ls-files` を `-z` 無しで対照にして取りこぼしと誤読した例は同じファイルの「対照側も同じだけ壊れる」項にある。ここはクォートの出方と、設定でクォートを外す形を足す。
 
 - 機序: git の `--name-only`、`ls-tree --name-only`、`--stat`、diff のヘッダは、既定 (core.quotepath=true) で ASCII 以外を含むパスを8進のエスケープで出す。`ls-files` も日本語のファイル名を引用符と8進数で出す (どちらも実測)
-- 症状: 出力を grep や Read に渡すと、エラーにならずに0件になったり開けなかったりした。`ls-tree --name-only` から取ったパスを `git show` に渡すと、クォート付きのまま does not exist になった。ls-files の一覧と subagent が返したパスを突き合わせると、読んだはずのファイルが未読に数えられた (どれも実測)
+- 症状: 出力を grep や Read に渡すと、エラーにならずに0件になったり開けなかったりした。`ls-tree --name-only` から取ったパスを `git show` に渡すと、クォート付きのまま does not exist になった。ls-files の一覧と subagent が返したパスを突き合わせると、読んだはずのファイルが未読に数えられた。0件ではなくもっともらしい過小評価で返り、733件が5件に化けたことがある (どれも実測)
 - 手当て: `git -c core.quotepath=off ...` か `-z` で取る (実測)。監査で読み漏れを数えるときも、一覧をこの形で作る
 
 ## `--watch` の出力をファイルで読むと順序を誤読する

@@ -5,7 +5,6 @@ paths: ["**/*.tsx", "**/*.jsx", "**/*.html", "**/*.css"]
 # [MUST] 見た目ではなく意味で組み、色だけに情報を載せない
 
 - 適切なセマンティックHTML要素を使用する（nav, main, article, footer など）
-- Web開発では modern-web-guidance plugin を活用し常に最新で安全なWeb実装を行うこと
 - a11yを重視しフォーカス可能な要素にはキーボード操作を確保する
 - i18n対応する場合は aria-label や aria-describedby などのARIA属性も対応する
 - デザインでは色だけに依存しない情報伝達を行う
