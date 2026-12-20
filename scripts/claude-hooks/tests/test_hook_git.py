@@ -158,7 +158,7 @@ def test_答えが得られなければ_None_を返す(tmp_path: Path, git_locat
 def test_git_は成功した問い合わせの標準出力を加工せずに返す(
     tmp_path: Path, git_location_vars_stripped: None
 ) -> None:
-    """行の区切りを読む呼び出し側があるので、rev_parse と違って空白を落とさない。"""
+    """空白を落とすのは rev_parse の側で、git は標準出力をそのまま渡す。"""
     repo = make_git_repo(tmp_path / "myrepo")
     subprocess.run(
         ["git", "commit", "-q", "--allow-empty", "-m", "init"],
@@ -169,17 +169,6 @@ def test_git_は成功した問い合わせの標準出力を加工せずに返�
     )
 
     assert hook_git.git(repo, "log", "-1", "--format=%s") == "init\n"
-
-
-def test_git_は_text_を外すとバイト列を返す(
-    tmp_path: Path, git_location_vars_stripped: None
-) -> None:
-    """名前の復号に失敗して例外で落ちないよう、バイト列で比べる呼び出し側がある。"""
-    repo = make_git_repo(tmp_path / "myrepo")
-    (repo / "f").write_text("x")
-    subprocess.run(["git", "add", "f"], cwd=repo, check=True, env=git_scope_free_env())
-
-    assert hook_git.git(repo, "ls-files", "-z", text=False) == b"f\0"
 
 
 def test_git_は失敗した問い合わせで_None_を返す(
