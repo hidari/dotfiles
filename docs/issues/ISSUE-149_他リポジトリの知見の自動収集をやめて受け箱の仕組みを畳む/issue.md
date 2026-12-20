@@ -25,7 +25,7 @@ ISSUE-126 で、他のリポジトリのセッションが終わるたびに知�
 
 ## タスク
 
-- [ ] feedbacks-outbox の hook を user スコープの settings.json から外し、hook の本体と配線を同じコミットで消す。config-guard の hook の配線の検査とテストも合わせて直す
+- [x] feedbacks-outbox の hook を user スコープの settings.json から外し、hook の本体と配線を同じコミットで消す。config-guard の hook の配線の検査とテストも合わせて直す
 - [ ] 各リポジトリへ知見のまとめを書かせる指示 (private-ops の運用の文書にある、cross-repo-learnings skill でまとめを書く指示) を外す。private-ops はユーザーの管理
 - [ ] agentic-coding-tools の cross-repo-learnings skill を残すか消すかを決め、決めたことを agentic-coding-tools へ渡す
 - [ ] 受け箱の `.in-progress/` の38件を、仕分けずに捨てる。受け箱のディレクトリと、それを前提にした ignore や検査の扱いを畳む

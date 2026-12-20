@@ -35,8 +35,8 @@ def test_docs_layout_reason_flags_a_subdirectory_outside_the_allowlist() -> None
 
 
 def test_docs_layout_reason_flags_a_dot_directory() -> None:
-    # 受け箱は ignore されているので、追跡下に現れるのは add -f したときだけ
-    assert docs_layout_reason("docs/.feedbacks-box/a.md") is not None
+    # ignore されたドット始まりのディレクトリが追跡下に現れるのは add -f したときだけ
+    assert docs_layout_reason("docs/.drafts/a.md") is not None
 
 
 def test_docs_layout_reason_flags_a_file_directly_under_docs() -> None:
