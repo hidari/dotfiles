@@ -1,7 +1,9 @@
 """リポジトリをスキャンして構造逸脱を検出する。
 
 stale なツール名参照 / committed settings.json の不変条件 / フック本体が settings.json の
-どこにも配線されていないか / フックファイルの shebang の有無と実行ビットが食い違わないか /
+どこにも配線されていないか / Codex の hook 設定が settings.json の部分集合で、
+両者が参照する hook が実在し参照の形が揃うか /
+フックファイルの shebang の有無と実行ビットが食い違わないか /
 追跡ファイルに変更を隠す index の bit が立っていないか /
 apm.lock.yaml の deployed_files が gitignore されているか(新しい deploy root の検出) /
 mise の global ツール pin が exact か / 要求されるコマンドが brew bundle か mise install の
@@ -24,10 +26,15 @@ from pathlib import Path
 from config_guard.apm_gitignore import check_apm_deployed_files_ignored
 from config_guard.apm_pins import check_apm_pins
 from config_guard.budget_ratchet import check_budget_ratchet
+from config_guard.codex_hooks import check_codex_hooks
 from config_guard.docs_layout import check_docs_layout
 from config_guard.extractors import extract_skill_tokens
 from config_guard.git_run import run_git
-from config_guard.git_source import read_committed_settings
+from config_guard.git_source import (
+    committed_hook_files,
+    read_committed_codex_hooks,
+    read_committed_settings,
+)
 from config_guard.herdr_app_keys import check_herdr_app_keys, read_app_inventory
 from config_guard.hook_wiring import check_hook_mode_shebang, check_hook_wiring
 from config_guard.index_flags import check_index_flags
@@ -74,6 +81,14 @@ def scan(repo_root: str) -> list[Finding]:
     # 必須の宣言は settings_invariants が名前で持ち、こちらは導出で漏れを拾う。
     # 新しいフックを足して配線を忘れると、本体はあるのに一度も起動しない状態になる
     findings.extend(check_hook_wiring(str(root), settings))
+
+    # Codex の hook 設定は settings.json の写しなので、部分集合であることと、両ファイルが参照する
+    # hook の実在と参照の形を検査する。写しは撤去した hook を呼び続ける形で黙って古びる
+    findings.extend(
+        check_codex_hooks(
+            read_committed_codex_hooks(str(root)), settings, committed_hook_files(str(root))
+        )
+    )
 
     # 孤児検出は mode 100755 だけを母集団に入れるので、実行ビットを落とすとフック本体が
     # 母集団から静かに外れる。shebang の有無を独立の手掛かりに mode との対応を検査し、

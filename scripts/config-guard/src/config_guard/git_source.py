@@ -35,3 +35,30 @@ def read_committed_settings(repo_root: str) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise RuntimeError(f"{SETTINGS_PATH} の JSON ルートがオブジェクトではありません")
     return parsed
+
+
+CODEX_HOOKS_PATH = "home/.codex/hooks.json"
+HOOKS_DIR = "home/.claude/hooks"
+
+
+def read_committed_codex_hooks(repo_root: str) -> dict[str, Any] | None:
+    """index の Codex の hook 設定を返す。追跡していなければ None。
+
+    settings.json と同じく working tree は読まない (~/.codex/hooks.json の symlink 実体なので)。
+    """
+    if not run_git_checked(repo_root, "ls-files", "--", CODEX_HOOKS_PATH).strip():
+        return None
+    parsed = json.loads(run_git_checked(repo_root, "show", f":{CODEX_HOOKS_PATH}"))
+    if not isinstance(parsed, dict):
+        raise RuntimeError(f"{CODEX_HOOKS_PATH} の JSON ルートがオブジェクトではありません")
+    return parsed
+
+
+def committed_hook_files(repo_root: str) -> set[str]:
+    """index にある home/.claude/hooks 配下のファイルを hooks からの相対パスで返す。
+
+    NUL 区切りで受けるのは、改行区切りだと非 ASCII のパスがクォートされて件数が静かに落ちるため。
+    """
+    stdout = run_git_checked(repo_root, "ls-files", "-z", "--", HOOKS_DIR)
+    prefix = HOOKS_DIR + "/"
+    return {p[len(prefix) :] for p in stdout.split("\0") if p.startswith(prefix)}

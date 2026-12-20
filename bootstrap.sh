@@ -40,6 +40,8 @@ SYMLINK_PAIRS=(
     "home/.claude/CLAUDE.md|.claude/CLAUDE.md"
     # Codex のグローバル指示も同じ実体を読む (コピーを置くと drift する)
     "home/.claude/CLAUDE.md|.codex/AGENTS.md"
+    # Codex の hook 設定。hook の本体は Claude と同じ ~/.claude/hooks を呼ぶ
+    "home/.codex/hooks.json|.codex/hooks.json"
     "home/.claude/references|.claude/references"
     "home/.claude/rules|.claude/rules"
     "home/.claude/hooks|.claude/hooks"

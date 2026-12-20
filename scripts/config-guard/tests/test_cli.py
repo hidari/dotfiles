@@ -75,6 +75,10 @@ def _make_repo(
     init_repo(repo)
     write_file(repo, "home/.claude/settings.json", json.dumps(settings))
     write_file(repo, f"home/.claude/skills/{skill_name}/SKILL.md", skill_body)
+    # GOOD_SETTINGS が配線する hook の本体。参照先の実在を codex_hooks が見るので置く。
+    # shebang と実行ビットを持たせないのは、hook_wiring の孤児検出と mode 検査の母集団に入れないため
+    for name in ("apm-install-guard.py", "guard-health.py"):
+        write_file(repo, f"home/.claude/hooks/{name}", "")
     run_git(repo, "add", "-A")
     run_git(repo, "commit", "-q", "-m", "init")
     return repo
@@ -98,6 +102,20 @@ def test_bad_settings_is_detected(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path, "good", GOOD_SKILL, bad_settings)
     findings = scan(str(repo))
     assert any(f.detail == "enabledMcpjsonServers" for f in findings)
+
+
+def test_codex_hooks_drift_is_detected(tmp_path: Path) -> None:
+    # Codex の hook 設定の検査が scan に配線されていること。settings.json に無いコマンド
+    # (撤去した hook を Codex 側だけが呼び続ける形) を committed scope で検出する
+    repo = _make_repo(tmp_path, "good", GOOD_SKILL, GOOD_SETTINGS)
+    dead = 'python3 "$HOME/.claude/hooks/guard-health.py" --removed'
+    codex = {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": dead}]}]}}
+    write_file(repo, "home/.codex/hooks.json", json.dumps(codex))
+    run_git(repo, "add", "-A")
+
+    findings = scan(str(repo))
+
+    assert [(f.source, f.detail) for f in findings] == [("home/.codex/hooks.json", dead)]
 
 
 def test_bad_herdr_app_keys_is_detected(tmp_path: Path) -> None:

@@ -1,6 +1,6 @@
 # CLAUDE.md — Claude Code 開発ガイドライン
 
-このファイルは、Claude Code と Codex に対して、すべてのプロジェクトに適用されるグローバルガイダンスを提供します。Claude Code 以外では、Claude Code 固有の道具（skill・subagent・AskUserQuestion など）が無ければ同等の手段に読み替え、「プロジェクトの CLAUDE.md」は AGENTS.md も指します。
+このファイルは、Claude Code と Codex に対して、すべてのプロジェクトに適用されるグローバルガイダンスを提供します。Claude Code 以外では、Claude Code 固有の道具（skill・subagent・AskUserQuestion など）が無ければ同等の手段に読み替え、「プロジェクトの CLAUDE.md」は AGENTS.md も指し、自動では読まれない `~/.claude/rules/` の各ファイルは frontmatter の paths に当たるファイルを触る前に読みます。
 
 各カテゴリには判定に要る規範だけを置く。手当ての詳細と一次実測は、カテゴリ冒頭で名指しする `~/.claude/references/` のファイルが持ち、規範の文面は再掲しない。
 
