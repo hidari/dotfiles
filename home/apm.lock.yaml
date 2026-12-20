@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-11-13T05:33:51.363910+00:00'
+generated_at: '2026-12-20T04:23:04.020601+00:00'
 apm_version: 0.34.0
 dependencies:
 - repo_url: cloudflare/security-audit-skill
@@ -284,23 +284,6 @@ dependencies:
   deployed_file_hashes:
     .claude/skills/context-loading-mechanics/SKILL.md: sha256:97a31912a0a919c035c628b05e2fc73ceab6b34436a6e9622be35dfc56e91cc8
   content_hash: sha256:8c11b39d946fdfb0a78b488f6d917156a012d3a52878f80ca1c525662bfae37f
-- repo_url: hidari/agentic-coding-tools
-  name: cross-repo-learnings
-  host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
-  version: unknown
-  virtual_path: skills/meta/cross-repo-learnings
-  is_virtual: true
-  package_type: claude_skill
-  deployed_files:
-  - .claude/skills/cross-repo-learnings
-  - .claude/skills/cross-repo-learnings/SKILL.md
-  - .claude/skills/cross-repo-learnings/template.md
-  deployed_file_hashes:
-    .claude/skills/cross-repo-learnings/SKILL.md: sha256:ef2e86912f803bc2aa361a3928d5a7539efac87f78157f2559791312952b76ae
-    .claude/skills/cross-repo-learnings/template.md: sha256:f8e1d6d242c9cb74adf85011f73351b70ef41114845a76011eeeed919a7e9a01
-  content_hash: sha256:24d417ff6eacd8c727c839c2d9caa3ec4346a2aa7e94ef44d52ebc8af4aed74b
 - repo_url: hidari/agentic-coding-tools
   name: session-handoff
   host: github.com
@@ -760,33 +743,6 @@ deployments:
   - hidari/agentic-coding-tools/skills/meta/context-loading-mechanics
   active_owner: hidari/agentic-coding-tools/skills/meta/context-loading-mechanics
   content_hash: sha256:97a31912a0a919c035c628b05e2fc73ceab6b34436a6e9622be35dfc56e91cc8
-- kind: project-relative
-  target: claude
-  value: .claude/skills/cross-repo-learnings
-  runtime: null
-  scope: project
-  owners:
-  - hidari/agentic-coding-tools/skills/meta/cross-repo-learnings
-  active_owner: hidari/agentic-coding-tools/skills/meta/cross-repo-learnings
-  content_hash: null
-- kind: project-relative
-  target: claude
-  value: .claude/skills/cross-repo-learnings/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - hidari/agentic-coding-tools/skills/meta/cross-repo-learnings
-  active_owner: hidari/agentic-coding-tools/skills/meta/cross-repo-learnings
-  content_hash: sha256:ef2e86912f803bc2aa361a3928d5a7539efac87f78157f2559791312952b76ae
-- kind: project-relative
-  target: claude
-  value: .claude/skills/cross-repo-learnings/template.md
-  runtime: null
-  scope: project
-  owners:
-  - hidari/agentic-coding-tools/skills/meta/cross-repo-learnings
-  active_owner: hidari/agentic-coding-tools/skills/meta/cross-repo-learnings
-  content_hash: sha256:f8e1d6d242c9cb74adf85011f73351b70ef41114845a76011eeeed919a7e9a01
 - kind: project-relative
   target: claude
   value: .claude/skills/dev-workflow

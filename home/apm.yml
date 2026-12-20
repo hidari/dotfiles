@@ -15,7 +15,6 @@ dependencies:
   - hidari/agentic-coding-tools/skills/devops/macos-vm-verification#e1720e6d565c278d29c2e74841cfcd386546151b # v2026.11.2
   - hidari/agentic-coding-tools/skills/devops/windows-vm-verification#e1720e6d565c278d29c2e74841cfcd386546151b # v2026.11.2
   - hidari/agentic-coding-tools/skills/meta/context-loading-mechanics#e1720e6d565c278d29c2e74841cfcd386546151b # v2026.11.2
-  - hidari/agentic-coding-tools/skills/meta/cross-repo-learnings#e1720e6d565c278d29c2e74841cfcd386546151b # v2026.11.2
   - hidari/agentic-coding-tools/skills/meta/session-handoff#e1720e6d565c278d29c2e74841cfcd386546151b # v2026.11.2
   - hidari/agentic-coding-tools/skills/tooling/jev-lint-curated#e1720e6d565c278d29c2e74841cfcd386546151b # v2026.11.2
   - hidari/agentic-coding-tools/skills/tooling/markdown-to-pdf#e1720e6d565c278d29c2e74841cfcd386546151b # v2026.11.2
