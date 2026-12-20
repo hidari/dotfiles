@@ -2,7 +2,7 @@
 
 `~/.claude/references/tools.md` が名指しする、gh と GitHub の API の事実と手当て。
 
-規範の遵守そのものには要らない。gh や GitHub の API の結果を完了や0件の根拠に使うとき、GitHub の側の設定 (Pages、移管) を変えるとき、道具の挙動が想定と食い違ったときに読む。版に依存する節には道具の版を添え、記録の無いものは「版は未記録」「報告日は未記録」と書く。
+規範の遵守そのものには要らない。gh や GitHub の API の結果を完了や0件の根拠に使うとき、GitHub の側の設定 (Pages) を変えるとき、道具の挙動が想定と食い違ったときに読む。版に依存する節には道具の版を添え、記録の無いものは「版は未記録」「報告日は未記録」と書く。
 
 成否を持つ長時間コマンド (`gh run watch`・`gh pr checks --watch`・`gh pr merge`) の結論を専用のクエリで読む形は `~/.claude/references/observation.md` の「成否が隠れる」項が、PR のマージと squash の後の確かめ方は `~/.claude/references/git-workflow.md` が持つ。ここには書き直さない。
 
