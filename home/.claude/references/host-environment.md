@@ -20,9 +20,9 @@ fontTools の `TTCollection` で巨大な合体 TTC (Sarasa SuperTTC) を非 laz
 macOS の `ulimit -v` は address-space 制限が信頼できず、上限として当てにできない。
 隔離先のコンテナには OrbStack か Docker を使う。
 
-## 書き捨ての置き場 `.cache/` はツールからは本体の一部
+## リポジトリの中に置いた複製はツールからは本体の一部
 
-CLAUDE.md の書き捨ての項が求める `git check-ignore` は git から見えないことしか確かめない。`.cache/` にリポジトリの複製や隔離のディレクトリを置いてツールを動かすと、ツールは ignore を見ずに親のリポジトリと同じ木として扱い、黙って件数を化けさせたり本体を書き換えたりする。
+ignore は git から見えなくするだけで、ツールには効かない。ignore された `.cache/` など、リポジトリの中に複製や隔離のディレクトリを置いてツールを動かすと、ツールは ignore を見ずに親のリポジトリと同じ木として扱い、黙って件数を化けさせたり本体を書き換えたりする。
 
 - テストランナー: vitest は既定で `.cache/` を除外しないので、`.cache/` に置いたリポジトリの複製の中のテストまで収集し、テストの件数が303から4545に化けた。`test.exclude` に `.cache/` の配下を除くグロブを足して塞いだ。既定の全体探索のままだと、書き捨ての置き場や worktree の複製の中のテストまで走る (いずれも実測。報告日は未記録、vitest の版は未記録)。報告者の提案は、`test.include` でテストの置き場を列挙すること
 - pnpm: `.cache/` の下の隔離のディレクトリに専用の `pnpm-workspace.yaml` が無いと、pnpm (と corepack、`pnpm self-update`) は親の方向へ workspace を探し、リポジトリの本体の package.json の `packageManager` と lockfile を書き換えた。並列の調査 agent で3回起きた。git archive で作ったコピーのルートに専用の `pnpm-workspace.yaml` を置くと本体をルートと判定しなくなり、前後で本体の package.json と lockfile のハッシュが変わらないことを照合して確かめた (実測)

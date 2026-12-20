@@ -2,7 +2,7 @@
 
 `~/.claude/references/tools.md` が名指しする、gh と GitHub の API の事実と手当て。
 
-規範の遵守そのものには要らない。gh や GitHub の API の結果を完了や0件の根拠に使うとき、GitHub の側の設定 (Pages、移管) を変えるとき、道具の挙動が想定と食い違ったときに読む。版に依存する節には道具の版を添え、記録の無いものは「版は未記録」「報告日は未記録」と書く。
+規範の遵守そのものには要らない。gh や GitHub の API の結果を完了や0件の根拠に使うとき、GitHub の側の設定 (Pages) を変えるとき、道具の挙動が想定と食い違ったときに読む。版に依存する節には道具の版を添え、記録の無いものは「版は未記録」「報告日は未記録」と書く。
 
 成否を持つ長時間コマンド (`gh run watch`・`gh pr checks --watch`・`gh pr merge`) の結論を専用のクエリで読む形は `~/.claude/references/observation.md` の「成否が隠れる」項が、PR のマージと squash の後の確かめ方は `~/.claude/references/git-workflow.md` が持つ。ここには書き直さない。
 
@@ -46,15 +46,6 @@ private のリポジトリで GitHub Pages を有効にするとき、Org やリ
 - Team プランの private のリポジトリで Pages を有効にすると、private のはずの中身が誰でも読める。Pages の閲覧範囲の制限は Enterprise Cloud の機能である。`keep_files: true` の deploy の action は gh-pages にある deploy の対象以外のファイルを消さないので、一度置かれたファイルは配信され続ける (実測。認証なしの読み出しが通った)
 - 棚卸しの手順に、private のリポジトリで Pages が有効になっていないか (`GET repos/{owner}/{repo}/pages`) と、gh-pages に deploy の対象以外のファイルが残っていないかを入れる (提案)
 - 一覧の側からは、`gh api 'user/repos?affiliation=owner,organization_member'` が返す `has_pages` を private と public に分けて数えられた。public の側が true を返すことを対照にした (2026-10-23に確かめた。gh-pages のブランチの中身は見ていない)
-
-## リポジトリの移管
-
-GitHub のリポジトリを REST の transfer API で organization へ移すときに開く。
-
-- 完了の確かめ方と前後の diff: 個人アカウントの private のリポジトリを organization へ移し、前後で repo の設定 (ruleset、rules/branches、Environments と保護、secret と variable の名前、Actions の権限、webhook、deploy key、collaborator、autolink、repo 本体) を JSON に写し、id・URL・タイムスタンプ・owner など必ず変わるキーを jq の walk で落としてから diff すると、残った差分だけが読むべきものになった。transfer の POST の応答は旧い owner の full_name と null の visibility を返し、移管は非同期なので、新しい名前で GET し直してはじめて完了が分かる (実測。21ファイル中20が一致し、差分は repo 本体の4項目)
-- 変わらなかったもの: ruleset の id と bypass_actors、Environment の保護とブランチの制限、secret と variable の名前は移管の前後で変わらず、rules/branches の ruleset_source は新しい owner の名前に変わるだけで、ruleset_source_type は Repository のままだった (実測)
-- 変わったもの: allow_forking が true から false に変わった (org の private の fork の方針が効く)。security_and_analysis は null から6項目とも disabled を明示する形に変わり (実効は同じ)、custom_properties が空で増えたので、「設定は何も変わらない」と仮定しない (実測)
-- 移す手順書には、上の確かめ方に加えて、release の一覧の API を引く action が移管の後に落ちうることを入れる (提案)
 
 ## 公開された攻撃の IOC を照合する
 

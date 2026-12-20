@@ -41,7 +41,7 @@ ruleset 側は list endpoint (`gh api repos/<owner>/<repo>/rulesets`) では判�
 - branch 名を literal で書かない。保護の対象は default branch でその名前はプロジェクトごとに違うので、`gh repo view --json defaultBranchRef` から取る
 - 終了コードを見るときはパイプへ繋がない。`| head` のように別コマンドで終端すると `$?` はその終端コマンドの rc になり、`gh` 自身の失敗が消える
 
-同じ手順を skill `dev-workflow:in-repo-issue` も持つ。あちらのトリガは Issue の起票とクローズで、この規範のトリガ (保護ブランチへ直 push する前) とは交わらない。canonical をどちらか一方へ寄せると寄せなかった側の経路から到達できなくなるので、重複は意図して残す。
+同じ手順を skill `dev-workflow:in-repo-issue` も持つ。あちらのトリガは Issue の起票とクローズで、この節は保護ブランチへ直 push する前に引く。
 
 ## 日本語の散文をファイル経由で渡す理由
 
@@ -49,10 +49,6 @@ ruleset 側は list endpoint (`gh api repos/<owner>/<repo>/rulesets`) では判�
 heredoc は中身が command 文字列を通るので回避にならない。
 
 対象コマンドの一覧・機構・発火条件の実測は skill `dev-workflow:commit-and-pr-message` が持つ。
-
-## push の完了確認
-
-手当ては `~/.claude/references/observation.md` の「成否が隠れる」項が持つ。
 
 ## squash マージ後の取り込み確認
 

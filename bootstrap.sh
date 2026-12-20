@@ -38,6 +38,8 @@ SYMLINK_PAIRS=(
     "home/.claude/settings.json|.claude/settings.json"
     "home/.claude/statusline-command.sh|.claude/statusline-command.sh"
     "home/.claude/CLAUDE.md|.claude/CLAUDE.md"
+    # Codex のグローバル指示も同じ実体を読む (コピーを置くと drift する)
+    "home/.claude/CLAUDE.md|.codex/AGENTS.md"
     "home/.claude/references|.claude/references"
     "home/.claude/rules|.claude/rules"
     "home/.claude/hooks|.claude/hooks"
@@ -60,6 +62,8 @@ SYMLINK_PAIRS=(
 # 追加の Claude 設定ディレクトリへの mirror はここへ書かず、claude_mirror_pairs が生成する。
 APM_SYMLINK_PAIRS=(
     "home/.claude/skills|.claude/skills"
+    # Codex は ~/.agents/skills を user スコープの skill として読む (コピーを置くと drift する)
+    "home/.claude/skills|.agents/skills"
     "home/.claude/agents|.claude/agents"
     "home/.claude/commands|.claude/commands"
     "home/.claude/skills/windows-vm-verification/winvm.py|.local/bin/winvm"

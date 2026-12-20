@@ -39,7 +39,6 @@
 - `gh api` でジョブのログを取り出して grep するとき: 「ジョブのログの取得」節
 - `gh pr create` や push、merge が GraphQL のエラーなどで失敗し、再実行しようとするとき: 「書き込みが失敗したときの再試行」節
 - private のリポジトリで GitHub Pages を有効にするとき、Org やリポジトリを棚卸しするとき: 「Pages の公開範囲」節
-- GitHub のリポジトリを REST の transfer API で organization へ移すとき: 「リポジトリの移管」節
 - 公開されたサプライチェーン攻撃や CI 乗っ取りの記事の IOC を、自分のリポジトリやアカウントや Org へ照合するとき、revert と run の削除で痕跡を消す攻撃の跡を探すとき: 「公開された攻撃の IOC を照合する」節
 
 ## just

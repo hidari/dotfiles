@@ -4,8 +4,6 @@
 
 規範の遵守そのものには要らない。手当ての具体が要るとき、規範を疑うとき、似た失敗を踏んで「これは既知か」を確かめるときに読む。
 
-例外が 1 つある。「E2E の生成」節の手順は、E2E を作る瞬間に引く手順で、規範ではなく手順であることを理由に常時層から外した。
-
 この文書は変異注入と検査機構の基本を持つ。場面ごとの詳細は次のファイルが持つ。
 
 - 変異を当てるスクリプトを書くとき、変異注入を始める前、計画に変異注入の手順を書いたとき、経路を通ったことを時刻などの計測で確かめるテストを書くとき、テストの観測の仕組みを変えたとき、変異の赤や緑がどの検査から来たかを読むとき: `~/.claude/references/testing-mutation-harness.md`
@@ -18,7 +16,7 @@
 
 ## E2E の生成
 
-- 公式 Playwright Test Agents を `pnpm exec playwright init-agents --loop=claude` で生成し、planner / generator / healer で作成する
+- Playwright を使うなら、公式 Playwright Test Agents を `pnpm exec playwright init-agents --loop=claude` で生成し、planner / generator / healer で作成できる
 - playwright を devDependency に持たないプロジェクトでは `pnpm dlx` で代替する
 - Test Agents で生成したあとの扱いは `~/.claude/references/testing-e2e.md` の「Playwright Test Agents で生成するとき」節が持つ
 
