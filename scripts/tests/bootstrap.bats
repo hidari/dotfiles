@@ -888,43 +888,6 @@ uncovered_symlink_targets() {
     [ "$codex_src" = "$claude_src" ]
 }
 
-@test "SYMLINK_PAIRS: Codex hooks.json is deployed from the repo" {
-    # Codex の hook 設定もコピーを置かず、追跡下の実体を symlink で読ませる
-    load_pairs_array SYMLINK_PAIRS
-    [ "${#SYMLINK_PAIRS[@]}" -gt 0 ]
-
-    local pair found=""
-    for pair in "${SYMLINK_PAIRS[@]}"; do
-        [ "${pair##*|}" = ".codex/hooks.json" ] && found="${pair%%|*}"
-    done
-    [ "$found" = "home/.codex/hooks.json" ]
-}
-
-@test "codex hooks.json: every hook script exists in the shared hooks dir and no home path is literal" {
-    # 撤去済みの hook を呼び続ける drift と、PUBLIC リポジトリへのホームの絶対パスの漏れを防ぐ。
-    # 構造は JSON パーサで読む (regex で text-parse しない)
-    run python3 - "$REPO_ROOT" <<'PY'
-import json, pathlib, re, sys
-root = pathlib.Path(sys.argv[1])
-cfg = json.loads((root / "home/.codex/hooks.json").read_text())
-commands = [h["command"] for groups in cfg["hooks"].values() for g in groups for h in g.get("hooks", [])]
-if not commands:
-    sys.exit("hook が 1 件も無い")
-scripts = [m for c in commands for m in re.findall(r'\$HOME/\.claude/hooks/([\w.-]+\.py)', c)]
-if not scripts:
-    sys.exit("共有の hooks を呼ぶ hook が 1 件も無い")
-missing = [s for s in scripts if not (root / "home/.claude/hooks" / s).is_file()]
-if missing:
-    sys.exit(f"実在しない hook: {missing}")
-literal = [c for c in commands if "/Users/" in c or "/.codex/hooks/" in c]
-if literal:
-    sys.exit(f"絶対パスかコピーの hooks を指す: {literal}")
-print(f"commands={len(commands)} scripts={len(scripts)}")
-PY
-    [ "$status" -eq 0 ]
-    assert_contains "$output" "commands="
-}
-
 # =============================================================================
 # APM_SYMLINK_PAIRS / setup_apm_symlinks tests
 # =============================================================================

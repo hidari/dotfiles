@@ -199,7 +199,9 @@
   "dialogExpiry": "never",
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
-  "claudeMdExcludes": ["**/home/.claude/CLAUDE.md"],
+  "claudeMdExcludes": [
+    "**/home/.claude/CLAUDE.md"
+  ],
   "editorMode": "normal",
   "autoCompactEnabled": false,
   "switchModelsOnFlag": false,
