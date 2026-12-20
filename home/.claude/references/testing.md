@@ -16,7 +16,7 @@
 
 ## E2E の生成
 
-- フレームワークは対象プロダクトに合わせて選ぶ。Playwright を使うときは、公式 Playwright Test Agents を `pnpm exec playwright init-agents --loop=claude` で生成し、planner / generator / healer で作成する手段がある
+- Playwright を使うなら、公式 Playwright Test Agents を `pnpm exec playwright init-agents --loop=claude` で生成し、planner / generator / healer で作成できる
 - playwright を devDependency に持たないプロジェクトでは `pnpm dlx` で代替する
 - Test Agents で生成したあとの扱いは `~/.claude/references/testing-e2e.md` の「Playwright Test Agents で生成するとき」節が持つ
 

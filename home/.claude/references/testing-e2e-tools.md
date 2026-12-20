@@ -15,7 +15,7 @@ Playwright 1.62の toBeDisabled / toBeEnabled と click の actionability は `a
 Playwright の実行を1つのシェルで連ねるとき、落ちたテストを単独で流し直すときに読む。Playwright の版は未記録。
 
 - Playwright は実行のたびに outputDir (既定の test-results/) を消すので、落ちたテストを単独で流し直した時点で直前の全件実行の trace・screenshot・error-context が消えた (実測)。単独の再実行は再現性を見る最初の一手になりやすく、そのたびに一次の証拠が消える (実測)
-- 手当て: 再実行の前に test-results/ (または outputDir) をセッションの scratchpad などリポジトリ外の書き捨ての場所へ複製するか、失敗しうる実行ごとに `--output` を分ける
+- 手当て: 再実行の前に test-results/ (または outputDir) をoutputDir の外へ複製するか、失敗しうる実行ごとに `--output` を分ける
 
 ## page.clock は performance も偽物にする
 

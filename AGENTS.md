@@ -1,7 +1,5 @@
 # AGENTS.md
 
-このファイルが canonical で、`CLAUDE.md` はこのファイルへの symlink です（Claude Code と Codex で同じ指示を読ませるため）。
-
 ## プロジェクト概要
 
 dotfiles はユーザーが自身のMacの設定ファイルなどを管理するためのリポジトリです。
@@ -31,8 +29,7 @@ dotfiles はユーザーが自身のMacの設定ファイルなどを管理す�
 
 1. リポジトリルートに存在する以下のファイルはこのリポジトリの管理のためのファイルです
    - `.gitignore`
-   - `AGENTS.md`
-   - `CLAUDE.md`（`AGENTS.md` への symlink）
+   - `AGENTS.md`（`CLAUDE.md` はその symlink。Claude Code と Codex で同じ指示を読ませる）
    - `LICENSE`
    - `README.md`
 2. 上記以外のファイル、ディレクトリはMac上にて使用するものです
