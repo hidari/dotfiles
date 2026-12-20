@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-20T04:23:04.020601+00:00'
+generated_at: '2026-12-20T20:38:51.976198+00:00'
 apm_version: 0.34.0
 dependencies:
 - repo_url: cloudflare/security-audit-skill
@@ -58,8 +58,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: dev-workflow
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: 0.2.0
   virtual_path: plugins/dev-workflow
   is_virtual: true
@@ -104,14 +104,14 @@ dependencies:
   - .claude/skills/retrospective-codify
   - .claude/skills/retrospective-codify/SKILL.md
   deployed_file_hashes:
-    .claude/skills/commit-and-pr-message/SKILL.md: sha256:7137c3d0b00c92f6198dc1ff7d27525a51f56064b6512cda5534a22b0be4cb2c
+    .claude/skills/commit-and-pr-message/SKILL.md: sha256:4f3b84ac811069be61ce51b3797901fcac6f9761777f29e328218ecfc32e9746
     .claude/skills/commit-and-pr-message/scripts/check-leak-guard-denylist.py: sha256:738c4f99d4e2c5c69eb5951e568f65335183fbacc738bf96563bf9ab06faf6a9
     .claude/skills/commit-and-pr-message/scripts/check-outgoing-text.py: sha256:eb79b0df4782fe80a3d68a5e4ddab7d440fefe6ae1f0cbee577467bcf7162911
     .claude/skills/commit-and-pr-message/scripts/leak-guard-default.gitleaks.toml: sha256:f67e347e99f4755ab8c1c61f6572b9a4f3371f2c83e2533928da03c43f5bd402
     .claude/skills/commit-and-pr-message/scripts/leak-guard.gitleaks.toml: sha256:90abb45a3c9f764065de5a4c66eaac166a216b9e7e90839d37870ff2d34a8120
     .claude/skills/dev-workflow/.claude-plugin/plugin.json: sha256:b3f089a7afe6662bb94187addc20bafd34152c265688ca9c5ee1599473e32f5e
     .claude/skills/dev-workflow/SKILL.md: sha256:e258279f93197fa012b8e89b3cc58a5e1b2239ef023968124a584fcd9ea12082
-    .claude/skills/dev-workflow/skills/commit-and-pr-message/SKILL.md: sha256:7137c3d0b00c92f6198dc1ff7d27525a51f56064b6512cda5534a22b0be4cb2c
+    .claude/skills/dev-workflow/skills/commit-and-pr-message/SKILL.md: sha256:4f3b84ac811069be61ce51b3797901fcac6f9761777f29e328218ecfc32e9746
     .claude/skills/dev-workflow/skills/commit-and-pr-message/scripts/check-leak-guard-denylist.py: sha256:738c4f99d4e2c5c69eb5951e568f65335183fbacc738bf96563bf9ab06faf6a9
     .claude/skills/dev-workflow/skills/commit-and-pr-message/scripts/check-outgoing-text.py: sha256:eb79b0df4782fe80a3d68a5e4ddab7d440fefe6ae1f0cbee577467bcf7162911
     .claude/skills/dev-workflow/skills/commit-and-pr-message/scripts/leak-guard-default.gitleaks.toml: sha256:f67e347e99f4755ab8c1c61f6572b9a4f3371f2c83e2533928da03c43f5bd402
@@ -134,12 +134,12 @@ dependencies:
     .claude/skills/pre-merge-quality-gate/SKILL.md: sha256:602ec5675d028206da8825338ae1d00edc271d2c83439d1c40f4172da7e3e48f
     .claude/skills/pre-merge-quality-gate/scripts/wait-ci-runs.py: sha256:b2be7c4a297fb4c60a3037c2e1c280280f88bfe6c02f5d5a078aa98bd27a5738
     .claude/skills/retrospective-codify/SKILL.md: sha256:a2b8bd19e88a2fa69466dff6e3f6eae741c6d3b0b6c060fd46b0382c31318481
-  content_hash: sha256:7eefb8a8b3fd5f7dc63f490744ef83317f8cc2bc2757ae602397cfcd651ca98f
+  content_hash: sha256:7d96ef83d8580aa9da20eae70786b65373f4ca1586c41d5f369615506b1860e8
 - repo_url: hidari/agentic-coding-tools
   name: security-blue-red-team
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: 0.5.0
   virtual_path: plugins/security-blue-red-team
   is_virtual: true
@@ -189,8 +189,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: web-monkey-qa
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: 0.2.0
   virtual_path: plugins/web-monkey-qa
   is_virtual: true
@@ -222,8 +222,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: macos-vm-verification
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: unknown
   virtual_path: skills/devops/macos-vm-verification
   is_virtual: true
@@ -245,8 +245,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: windows-vm-verification
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: unknown
   virtual_path: skills/devops/windows-vm-verification
   is_virtual: true
@@ -272,8 +272,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: context-loading-mechanics
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: unknown
   virtual_path: skills/meta/context-loading-mechanics
   is_virtual: true
@@ -287,8 +287,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: session-handoff
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: unknown
   virtual_path: skills/meta/session-handoff
   is_virtual: true
@@ -304,8 +304,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: jev-lint-curated
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: unknown
   virtual_path: skills/tooling/jev-lint-curated
   is_virtual: true
@@ -331,8 +331,8 @@ dependencies:
 - repo_url: hidari/agentic-coding-tools
   name: markdown-to-pdf
   host: github.com
-  resolved_commit: e1720e6d565c278d29c2e74841cfcd386546151b
-  resolved_ref: e1720e6d565c278d29c2e74841cfcd386546151b
+  resolved_commit: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
+  resolved_ref: 1c19aa4a48f32ee22e0168c2d079e13b8b15d153
   version: unknown
   virtual_path: skills/tooling/markdown-to-pdf
   is_virtual: true
@@ -688,7 +688,7 @@ deployments:
   owners:
   - hidari/agentic-coding-tools/plugins/dev-workflow
   active_owner: hidari/agentic-coding-tools/plugins/dev-workflow
-  content_hash: sha256:7137c3d0b00c92f6198dc1ff7d27525a51f56064b6512cda5534a22b0be4cb2c
+  content_hash: sha256:4f3b84ac811069be61ce51b3797901fcac6f9761777f29e328218ecfc32e9746
 - kind: project-relative
   target: claude
   value: .claude/skills/commit-and-pr-message/scripts/check-leak-guard-denylist.py
@@ -778,7 +778,7 @@ deployments:
   owners:
   - hidari/agentic-coding-tools/plugins/dev-workflow
   active_owner: hidari/agentic-coding-tools/plugins/dev-workflow
-  content_hash: sha256:7137c3d0b00c92f6198dc1ff7d27525a51f56064b6512cda5534a22b0be4cb2c
+  content_hash: sha256:4f3b84ac811069be61ce51b3797901fcac6f9761777f29e328218ecfc32e9746
 - kind: project-relative
   target: claude
   value: .claude/skills/dev-workflow/skills/commit-and-pr-message/scripts/check-leak-guard-denylist.py
