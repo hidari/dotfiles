@@ -25,7 +25,6 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
-from typing import Literal, overload
 
 # git への問い合わせの上限 (秒)。「応答しない」を判定するための上限であって通常経路の
 # 待ち時間ではない。
@@ -56,11 +55,7 @@ def isolated_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k not in LOCATION_VARS}
 
 
-@overload
-def git(cwd: str | Path, *args: str, text: Literal[True] = ...) -> str | None: ...
-@overload
-def git(cwd: str | Path, *args: str, text: Literal[False]) -> bytes | None: ...
-def git(cwd: str | Path, *args: str, text: bool = True) -> str | bytes | None:
+def git(cwd: str | Path, *args: str) -> str | None:
     """`git -C <cwd> <args>` の標準出力を加工せずに返す。終了コードが 0 でなければ None。
 
     失敗の種類を呼び出し側へ伝えない。git 不在・リポジトリ外・タイムアウトのいずれも
@@ -71,7 +66,7 @@ def git(cwd: str | Path, *args: str, text: bool = True) -> str | bytes | None:
         result = subprocess.run(
             ["git", "-C", str(cwd), *args],
             capture_output=True,
-            text=text,
+            text=True,
             timeout=RESOLVE_TIMEOUT,
             check=False,
             env=isolated_env(),
@@ -80,9 +75,7 @@ def git(cwd: str | Path, *args: str, text: bool = True) -> str | bytes | None:
         return None
     if result.returncode != 0:
         return None
-    # text を値で渡すと CompletedProcess の型が決まらず Any になるので、ここで型を付け直す
-    out: str | bytes = result.stdout
-    return out
+    return result.stdout
 
 
 def rev_parse(cwd: str | Path, *args: str) -> str | None:
