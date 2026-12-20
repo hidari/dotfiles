@@ -872,6 +872,22 @@ uncovered_symlink_targets() {
     fi
 }
 
+@test "SYMLINK_PAIRS: Codex global AGENTS.md shares the source of Claude CLAUDE.md" {
+    # 指示ファイルを2つに分けない (コピーは drift する)。Codex 側は symlink で同じ実体を読む
+    load_pairs_array SYMLINK_PAIRS
+    [ "${#SYMLINK_PAIRS[@]}" -gt 0 ]
+
+    local pair claude_src="" codex_src=""
+    for pair in "${SYMLINK_PAIRS[@]}"; do
+        case "${pair##*|}" in
+            .claude/CLAUDE.md) claude_src="${pair%%|*}" ;;
+            .codex/AGENTS.md) codex_src="${pair%%|*}" ;;
+        esac
+    done
+    [ -n "$claude_src" ]
+    [ "$codex_src" = "$claude_src" ]
+}
+
 # =============================================================================
 # APM_SYMLINK_PAIRS / setup_apm_symlinks tests
 # =============================================================================

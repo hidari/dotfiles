@@ -38,6 +38,8 @@ SYMLINK_PAIRS=(
     "home/.claude/settings.json|.claude/settings.json"
     "home/.claude/statusline-command.sh|.claude/statusline-command.sh"
     "home/.claude/CLAUDE.md|.claude/CLAUDE.md"
+    # Codex のグローバル指示も同じ実体を読む (コピーを置くと drift する)
+    "home/.claude/CLAUDE.md|.codex/AGENTS.md"
     "home/.claude/references|.claude/references"
     "home/.claude/rules|.claude/rules"
     "home/.claude/hooks|.claude/hooks"
