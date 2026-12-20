@@ -128,8 +128,6 @@
   - PR作成のためのPush
   - Simplify、レビュー、ボーイスカウトルール全てを適用後のPush
   - その他の調整が完了後のPush
-- 保護ブランチ（main 等）へ直 push する前の保護判定を、classic API (`gh api repos/<owner>/<repo>/branches/<default-branch>/protection`) の 404 だけで「保護なし」と結論しないこと
-  - repository ruleset は別系統で classic API に出ず 404 になるため ruleset 側も確認する
 
 ### コミットメッセージのプレフィックスと本文の渡し方
 

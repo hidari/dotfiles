@@ -911,6 +911,23 @@ uncovered_symlink_targets() {
     done
 }
 
+@test "APM_SYMLINK_PAIRS: Codex user skills share the source of Claude skills" {
+    # Codex は ~/.agents/skills を user スコープの skill として読む。コピーを置くと drift するので
+    # Claude と同じ apm の展開物を symlink で読ませる
+    load_pairs_array APM_SYMLINK_PAIRS
+    [ "${#APM_SYMLINK_PAIRS[@]}" -gt 0 ]
+
+    local pair claude_src="" codex_src=""
+    for pair in "${APM_SYMLINK_PAIRS[@]}"; do
+        case "${pair##*|}" in
+            .claude/skills) claude_src="${pair%%|*}" ;;
+            .agents/skills) codex_src="${pair%%|*}" ;;
+        esac
+    done
+    [ -n "$claude_src" ]
+    [ "$codex_src" = "$claude_src" ]
+}
+
 @test "APM_SYMLINK_PAIRS: every source is gitignored" {
     # tracked な source をこの配列へ置くと、SYMLINK_PAIRS の「source は checkout に必ず
     # 実在する」不変条件の外で管理されることになり、どちらのテストにも捕まらなくなる。
