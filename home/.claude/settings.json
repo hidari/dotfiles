@@ -106,15 +106,6 @@
             "command": "cat \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}/.hidari/private-ops/PRIVATE_CLAUDE.md\" 2>/dev/null || true"
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
-            "timeout": 5
-          }
-        ]
       }
     ],
     "PostToolUse": [
@@ -199,7 +190,9 @@
   "dialogExpiry": "never",
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
-  "claudeMdExcludes": ["**/home/.claude/CLAUDE.md"],
+  "claudeMdExcludes": [
+    "**/home/.claude/CLAUDE.md"
+  ],
   "editorMode": "normal",
   "autoCompactEnabled": false,
   "switchModelsOnFlag": false,
