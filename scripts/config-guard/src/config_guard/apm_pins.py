@@ -120,7 +120,7 @@ def load_lock_refs(lock_path: Path) -> dict[tuple[str, str], str] | None:
     """lock を (repo_url, virtual_path) -> resolved_ref の対応へ読む。
 
     lock の不在は呼び出し側が is_file() で判定する。ここが None を返すのは、lock が
-    在るのに形を認識できないときだけで、呼び出し側は2つを区別できる。
+    在るのに形を認識できないときだけ。
 
     比較先は resolved_commit ではなく resolved_ref である。manifest が指定した ref が
     そのまま記録される側で、宣言と実配置の突き合わせにはこちらが対応する。

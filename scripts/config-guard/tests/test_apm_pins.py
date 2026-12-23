@@ -103,8 +103,8 @@ def test_parse_dependency_classifies_a_local_path() -> None:
 
 
 def test_parse_dependency_lowercases_the_repo_but_not_the_path() -> None:
-    # 小文字へそろえるのは owner / repo だけ (理由は normalize_repo の docstring)。
-    # リポジトリ内のパスは git が区別するので、綴りをそのまま保つ
+    # 小文字へそろえるのは owner / repo だけで、パスの綴りは保つ
+    # (理由は normalize_repo の docstring)
     assert parse_dependency(f"Owner/Repo/Skills/Name#{SHA}") == (
         "github",
         "owner/repo",
@@ -114,7 +114,7 @@ def test_parse_dependency_lowercases_the_repo_but_not_the_path() -> None:
 
 
 def test_parse_dependency_rejects_specs_without_owner() -> None:
-    # owner/repo の 2 要素に満たない形は分解できない。素通りさせず unknown にする
+    # owner/repo の 2 要素に満たない形は分解できない。素通りさせず unknown にする。
     # 空セグメントの形 (owner/) も入れておかないと、条件を len(segments) < 2 だけへ
     # 縮める変異が緑のまま通る
     for spec in ("skills#abc123", "#abc123", "", "justaname", "owner/", f"owner/#{SHA}"):
@@ -329,7 +329,7 @@ def test_check_apm_pins_compares_against_resolved_ref_not_resolved_commit(
 
 def test_check_apm_pins_matches_the_lock_regardless_of_repo_case(tmp_path: Path) -> None:
     # 綴りを区別して引くと、配置済みの依存を「lock に無い」と誤って報告する。
-    # 逆向き (lock 側が大文字を含む) も同じリポジトリなので、両方を pin する
+    # manifest 側が大文字を含む組と、lock 側が大文字を含む組の両方を pin する
     _write_manifest(tmp_path, [f"Owner/Repo/a#{SHA}", f"other/solo/b#{SHA}"])
     _write_lock(tmp_path, [("owner/repo", "a", SHA), ("Other/Solo", "b", SHA)])
 
