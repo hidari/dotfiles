@@ -48,8 +48,20 @@ APM_LOCK_PATH = "home/apm.lock.yaml"
 COMMIT_SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 
 
+def normalize_repo(repo: str) -> str:
+    """owner/repo を突き合わせ用の形へそろえる。
+
+    GitHub の owner / repo 名は大文字小文字を区別せず、apm は lock の repo_url へ小文字で
+    記録する (apm 0.34.0 で確認)。manifest と lock の両方をこの関数に通してから比べる。
+    リポジトリ内のパスは git が区別するので、ここへ通さない。
+    """
+    return repo.lower()
+
+
 class Dependency(NamedTuple):
     """依存指定の分解結果。
+
+    repo は normalize_repo を通した形で持つ。
 
     kind は次のいずれか。
     - "github": owner/repo[/path][#ref]。この guard が覆う唯一の形
@@ -88,7 +100,7 @@ def parse_dependency(spec: str) -> Dependency:
 
     return Dependency(
         kind="github",
-        repo="/".join(segments[:2]),
+        repo=normalize_repo("/".join(segments[:2])),
         path="/".join(segments[2:]),
         ref=ref or None,
     )
@@ -128,7 +140,7 @@ def load_lock_refs(lock_path: Path) -> dict[tuple[str, str], str] | None:
         repo = entry.get("repo_url")
         ref = entry.get("resolved_ref")
         if isinstance(repo, str) and isinstance(ref, str):
-            refs[(repo, str(entry.get("virtual_path") or ""))] = ref
+            refs[(normalize_repo(repo), str(entry.get("virtual_path") or ""))] = ref
     return refs
 
 

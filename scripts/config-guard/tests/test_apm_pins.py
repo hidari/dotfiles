@@ -102,6 +102,17 @@ def test_parse_dependency_classifies_a_local_path() -> None:
         assert parse_dependency(spec).kind == "local", spec
 
 
+def test_parse_dependency_lowercases_the_repo_but_not_the_path() -> None:
+    # GitHub の owner / repo 名は大文字小文字を区別せず、apm は lock へ小文字で記録する。
+    # リポジトリ内のパスは git が区別するので、綴りをそのまま保つ
+    assert parse_dependency(f"Owner/Repo/Skills/Name#{SHA}") == (
+        "github",
+        "owner/repo",
+        "Skills/Name",
+        SHA,
+    )
+
+
 def test_parse_dependency_rejects_specs_without_owner() -> None:
     # owner/repo の 2 要素に満たない形は分解できない。素通りさせず unknown にする
     # 空セグメントの形 (owner/) も入れておかないと、条件を len(segments) < 2 だけへ
@@ -128,6 +139,16 @@ def test_check_apm_pins_flags_ref_mismatch_within_one_repo(tmp_path: Path) -> No
     assert findings[0].source == APM_MANIFEST_PATH
     assert findings[0].detail == f"owner/repo: {SHA} (2), {OTHER_SHA} (1)"
     assert "一致しません" in findings[0].message
+
+
+def test_check_apm_pins_groups_one_repo_across_spellings(tmp_path: Path) -> None:
+    # 綴りの大文字小文字だけが違う行は同じリポジトリを指す。別の群に分かれると、
+    # 更新漏れがどちらの群でも「1 種類の ref」に見えて素通りする
+    _write_manifest(tmp_path, [f"Owner/Repo/a#{SHA}", f"owner/repo/b#{OTHER_SHA}"])
+
+    findings = check_apm_pins(str(tmp_path))
+
+    assert [f.detail for f in findings] == [f"owner/repo: {SHA} (1), {OTHER_SHA} (1)"]
 
 
 def test_check_apm_pins_passes_when_every_repo_is_consistent(tmp_path: Path) -> None:
@@ -304,6 +325,25 @@ def test_check_apm_pins_compares_against_resolved_ref_not_resolved_commit(
     _write_lock(tmp_path, [("owner/repo", "a", SHA)])
 
     assert check_apm_pins(str(tmp_path)) == []
+
+
+def test_check_apm_pins_matches_the_lock_regardless_of_repo_case(tmp_path: Path) -> None:
+    # apm は manifest の Owner/Repo を lock へ owner/repo と記録する (apm 0.34.0 で確認)。
+    # 綴りを区別して引くと、配置済みの依存を「lock に無い」と誤って報告する。
+    # 逆向き (lock 側が大文字を含む) も同じリポジトリなので、両方を pin する
+    _write_manifest(tmp_path, [f"Owner/Repo/a#{SHA}", f"other/solo/b#{SHA}"])
+    _write_lock(tmp_path, [("owner/repo", "a", SHA), ("Other/Solo", "b", SHA)])
+
+    assert check_apm_pins(str(tmp_path)) == []
+
+
+def test_check_apm_pins_keeps_the_path_case_when_matching_the_lock(tmp_path: Path) -> None:
+    # 正規化するのはリポジトリ名だけ。パスまで畳むと、別のパッケージの lock 項目を
+    # 自分のものとして拾い、配置されていない依存が緑になる
+    _write_manifest(tmp_path, [f"owner/repo/Skill#{SHA}"])
+    _write_lock(tmp_path, [("owner/repo", "skill", SHA)])
+
+    assert [f.detail for f in check_apm_pins(str(tmp_path))] == ["owner/repo/Skill"]
 
 
 def test_check_apm_pins_flags_dependency_absent_from_lock(tmp_path: Path) -> None:
