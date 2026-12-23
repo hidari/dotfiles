@@ -12,6 +12,7 @@ dependencies:
   - mizchi/skills/justfile#195bb34cb5220c3610ec4ba49007cae2fb10373e
   - yusukebe/ax/skills/ax#8abbca2fc400c2ff4866248ba1ec9309b948812f
   - cloudflare/security-audit-skill/skills/security-audit#c1c8a8c1471069fb0e188eeaff69b8e8db6564a8
+  - tw93/Mole/skills/mole#93c4541fecc7d2e0f1e4c590498de37b84ad42aa # V1.77.0
   - hidari/agentic-coding-tools/skills/devops/macos-vm-verification#1c19aa4a48f32ee22e0168c2d079e13b8b15d153 # v2026.12.0
   - hidari/agentic-coding-tools/skills/devops/windows-vm-verification#1c19aa4a48f32ee22e0168c2d079e13b8b15d153 # v2026.12.0
   - hidari/agentic-coding-tools/skills/meta/context-loading-mechanics#1c19aa4a48f32ee22e0168c2d079e13b8b15d153 # v2026.12.0
