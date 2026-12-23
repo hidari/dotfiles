@@ -64,7 +64,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "fable",
   "hooks": {
     "PreToolUse": [
       {
@@ -193,7 +193,6 @@
   "alwaysThinkingEnabled": true,
   "effortLevel": "xhigh",
   "ultracode": true,
-  "advisorModel": "fable",
   "promptSuggestionEnabled": false,
   "awaySummaryEnabled": false,
   "dialogExpiry": "never",

@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-20T20:38:51.976198+00:00'
+generated_at: '2026-12-23T03:23:51.934688+00:00'
 apm_version: 0.34.0
 dependencies:
 - repo_url: cloudflare/security-audit-skill
@@ -439,6 +439,26 @@ dependencies:
     .claude/skills/justfile/assets/gh_action_example.yaml: sha256:7d1049527e7db708f0629d21d4a81ecb9a2e66c280f2d9edd5a85aefdaaa3869
     .claude/skills/justfile/assets/justfile: sha256:c7a70af405eaa460f73bd49f011b1f1e0dd09f6ecc866a3c3640b8cae7a5c208
   content_hash: sha256:87932ebc9ec266398041088ebbb8cafb4a6b354e3569649c76700d8da4024460
+- repo_url: tw93/mole
+  materialization_repo_url: tw93/Mole
+  name: mole
+  host: github.com
+  resolved_commit: 93c4541fecc7d2e0f1e4c590498de37b84ad42aa
+  resolved_ref: 93c4541fecc7d2e0f1e4c590498de37b84ad42aa
+  version: unknown
+  virtual_path: skills/mole
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .claude/skills/mole
+  - .claude/skills/mole/SKILL.md
+  - .claude/skills/mole/references/macos.md
+  - .claude/skills/mole/references/windows.md
+  deployed_file_hashes:
+    .claude/skills/mole/SKILL.md: sha256:4c1c020d40fa8d027c7b71367e03016723fe15015845c5fe8faed1c0a9c9d326
+    .claude/skills/mole/references/macos.md: sha256:111397287644b3d9a9e724c467bbb791275662f8859609f9c3bcfd864b16619e
+    .claude/skills/mole/references/windows.md: sha256:ec5528e24258eecd6aeb591b25ece417a5b653ecd0e0a21ed061e101a63ad40a
+  content_hash: sha256:b257abee92808bca0dc473c61d25f73fab2b89fda553d55377a3b11827d41dea
 - repo_url: yusukebe/ax
   name: ax
   host: github.com
@@ -1238,6 +1258,42 @@ deployments:
   - hidari/agentic-coding-tools/skills/tooling/markdown-to-pdf
   active_owner: hidari/agentic-coding-tools/skills/tooling/markdown-to-pdf
   content_hash: sha256:be7ecf56c0a6368d66e748d3c765e313149e6a172bbc8bd37aff9d7c567cf72f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/mole
+  runtime: null
+  scope: project
+  owners:
+  - tw93/mole/skills/mole
+  active_owner: tw93/mole/skills/mole
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/mole/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - tw93/mole/skills/mole
+  active_owner: tw93/mole/skills/mole
+  content_hash: sha256:4c1c020d40fa8d027c7b71367e03016723fe15015845c5fe8faed1c0a9c9d326
+- kind: project-relative
+  target: claude
+  value: .claude/skills/mole/references/macos.md
+  runtime: null
+  scope: project
+  owners:
+  - tw93/mole/skills/mole
+  active_owner: tw93/mole/skills/mole
+  content_hash: sha256:111397287644b3d9a9e724c467bbb791275662f8859609f9c3bcfd864b16619e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/mole/references/windows.md
+  runtime: null
+  scope: project
+  owners:
+  - tw93/mole/skills/mole
+  active_owner: tw93/mole/skills/mole
+  content_hash: sha256:ec5528e24258eecd6aeb591b25ece417a5b653ecd0e0a21ed061e101a63ad40a
 - kind: project-relative
   target: claude
   value: .claude/skills/pre-merge-quality-gate
