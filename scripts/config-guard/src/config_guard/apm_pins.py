@@ -69,7 +69,7 @@ class Dependency(NamedTuple):
     - "local":  local path (./packages/x)。ref の概念が無い。分類のみ
     - "unknown": どの形にも当てはまらない。fail-closed で報告する
 
-    マッピング形 (git:/path:/ref:) はここへ来ない。check_apm_pins が
+    オブジェクト形 (git:/path:/ref:) はここへ来ない。check_apm_pins が
     parse_dependency へ渡す前に除外する。
     """
 
@@ -119,9 +119,8 @@ def _load_apm_dependencies(manifest_path: Path) -> Any:
 def load_lock_refs(lock_path: Path) -> dict[tuple[str, str], str] | None:
     """lock を (repo_url, virtual_path) -> resolved_ref の対応へ読む。
 
-    lock が無い場合と、在るのに形を認識できない場合を呼び出し側が区別できるよう、
-    前者は空でなく「lock 不在」として扱えるように呼び出し側で is_file() を見る。
-    ここでは形を認識できないときだけ None を返す。
+    lock の不在は呼び出し側が is_file() で判定する。ここが None を返すのは、lock が
+    在るのに形を認識できないときだけで、呼び出し側は2つを区別できる。
 
     比較先は resolved_commit ではなく resolved_ref である。manifest が指定した ref が
     そのまま記録される側で、宣言と実配置の突き合わせにはこちらが対応する。

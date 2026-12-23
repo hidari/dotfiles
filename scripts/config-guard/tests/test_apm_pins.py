@@ -103,7 +103,7 @@ def test_parse_dependency_classifies_a_local_path() -> None:
 
 
 def test_parse_dependency_lowercases_the_repo_but_not_the_path() -> None:
-    # GitHub の owner / repo 名は大文字小文字を区別せず、apm は lock へ小文字で記録する。
+    # 小文字へそろえるのは owner / repo だけ (理由は normalize_repo の docstring)。
     # リポジトリ内のパスは git が区別するので、綴りをそのまま保つ
     assert parse_dependency(f"Owner/Repo/Skills/Name#{SHA}") == (
         "github",
@@ -328,7 +328,6 @@ def test_check_apm_pins_compares_against_resolved_ref_not_resolved_commit(
 
 
 def test_check_apm_pins_matches_the_lock_regardless_of_repo_case(tmp_path: Path) -> None:
-    # apm は manifest の Owner/Repo を lock へ owner/repo と記録する (apm 0.34.0 で確認)。
     # 綴りを区別して引くと、配置済みの依存を「lock に無い」と誤って報告する。
     # 逆向き (lock 側が大文字を含む) も同じリポジトリなので、両方を pin する
     _write_manifest(tmp_path, [f"Owner/Repo/a#{SHA}", f"other/solo/b#{SHA}"])
