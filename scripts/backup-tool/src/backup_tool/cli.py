@@ -18,7 +18,7 @@ from backup_tool.config import Config, ConfigError, load_config
 from backup_tool.disk import DU_COMMAND
 from backup_tool.logging_setup import LogFormat, configure_logging, rotate_old_logs
 from backup_tool.rsync import RSYNC_COMMAND
-from backup_tool.runner import BackupAbortedError, ExitCode, run_backup, verify_layout
+from backup_tool.runner import BackupAbortedError, ExitCode, prepare_backup, run_backup
 
 _DEFAULT_CONFIG_NAME = "backup.toml"
 _LOG_DIR_NAME = ".backup_logs"
@@ -38,9 +38,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return int(ExitCode.NOT_STARTED)
 
     try:
-        all_pairs = load_config(config_path.read_bytes())
-        config = _select_pairs(all_pairs, parsed.pair) if parsed.pair else all_pairs
-        verify_layout(config.backup_pairs, all_pairs.backup_pairs)
+        original = load_config(config_path.read_bytes())
+        config = _select_pairs(original, parsed.pair) if parsed.pair else original
+        plan = prepare_backup(config, original.backup_pairs)
     except (ConfigError, BackupAbortedError, OSError) as err:
         print(f"設定ファイルが不正です: {err}", file=sys.stderr)
         return int(ExitCode.NOT_STARTED)
@@ -69,7 +69,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.info("ユーザーの指示によりバックアップを中止しました")
         return int(ExitCode.NOT_STARTED)
 
-    exit_code = run_backup(config, dry_run=parsed.dry_run, logger=logger)
+    exit_code = run_backup(plan, dry_run=parsed.dry_run, logger=logger)
     logger.info("========== バックアップセッション終了 (exit=%d) ==========", int(exit_code))
     return int(exit_code)
 

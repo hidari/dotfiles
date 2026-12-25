@@ -172,6 +172,16 @@ def test_unsafe_entries_abort(raw: Path, work: Path, problem: str) -> None:
     assert not (work / "B/shoot.cosessiondb").exists()
 
 
+def test_hard_links_are_rejected_before_moving_any_session(raw: Path, work: Path) -> None:
+    original = raw / "B/Capture/image.raw"
+    alias = original.with_name("second.raw")
+    alias.hardlink_to(original)
+    assert move.main(["--yes", "A", "B"], raw, work) != 0
+    assert list(work.iterdir()) == []
+    assert original.samefile(alias)
+    assert len(move.discover(raw)) == 3
+
+
 def test_checks_combined_size_before_first_move(
     raw: Path, work: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -85,6 +85,9 @@ class Stamp(NamedTuple):
 
 def stamp(path: Path) -> Stamp:
     info = path.lstat()
+    # 一方のリンクを削除すると他方の ctime も変わり、削除途中で検証に失敗する。
+    if stat.S_ISREG(info.st_mode) and info.st_nlink > 1:
+        raise ValueError(f"Hard-linked file: {path}")
     return Stamp(
         info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
     )

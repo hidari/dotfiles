@@ -285,6 +285,37 @@ def test_refuses_overlapping_mirrors_before_any_rsync(
     assert count_lines(calls) == 0
 
 
+@pytest.mark.parametrize("swap", ["source", "destination", "unselected", "directory"])
+def test_rechecks_paths_after_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, swap: str
+) -> None:
+    config = _photo_config(tmp_path)
+    archive = tmp_path / "Archive/_RAW"
+    target = tmp_path / "dst"
+    photo = archive / "photo.raw"
+    photo.write_bytes(b"original")
+    (tmp_path / "src/new.raw").write_bytes(b"new")
+
+    def confirm(prompt: str) -> str:
+        if swap == "unselected":
+            archive.rename(target / "moved")
+            archive.symlink_to(target / "moved")
+        else:
+            path = tmp_path / "src" if swap == "source" else target
+            path.rename(tmp_path / "previous")
+            if swap == "directory":
+                path.mkdir()
+            else:
+                path.symlink_to(archive)
+        return "y"
+
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", confirm)
+    assert main(["--config", str(config), "--pair", "local"]) == 3
+    assert photo.read_bytes() == b"original"
+    assert not (target / "new.raw").exists()
+
+
 class TestPairSelection:
     def test_mirrors_only_selected_pairs_with_real_rsync(self, tmp_path: Path) -> None:
         config = _photo_config(tmp_path)

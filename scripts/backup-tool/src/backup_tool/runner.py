@@ -1,6 +1,6 @@
 """バックアップ全体の orchestration。
 
-CLI 層から config + dry_run を受け取り、各ペアごとに
+CLI 層から実行計画と dry_run を受け取り、各ペアごとに
 パス検証 → 容量チェック → rsync 実行 を順次行う。
 終了コード(0/2/3) の集約ロジックもここ。
 """
@@ -68,14 +68,32 @@ class PairOutcome:
     filtered_errors: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class BackupPlan:
+    config: Config
+    roots: dict[Path, tuple[Path, int, int] | None]
+
+
+def _directory_id(path: Path) -> tuple[Path, int, int] | None:
+    try:
+        real = path.resolve(strict=True)
+        info = real.stat()
+    except FileNotFoundError:
+        # 未接続のディスクはそのペアの実行時にマウント検査で扱う。
+        return None
+    except (OSError, RuntimeError) as err:
+        raise BackupAbortedError(f"ディレクトリの確認に失敗しました: {path}") from err
+    return real, info.st_dev, info.st_ino
+
+
 def run_backup(
-    config: Config,
+    plan: BackupPlan,
     *,
     dry_run: bool,
     logger: logging.Logger,
 ) -> ExitCode:
     """全ペアを実行し、ペアごとの結果から要約と終了コードを導く。"""
-    outcomes = _run_pairs(config, dry_run=dry_run, logger=logger)
+    outcomes = _run_pairs(plan, dry_run=dry_run, logger=logger)
     statuses = [outcome.status for outcome in outcomes]
     _log_summary(logger, statuses)
     _log_filtered_errors(
@@ -85,7 +103,7 @@ def run_backup(
 
 
 def _run_pairs(
-    config: Config,
+    plan: BackupPlan,
     *,
     dry_run: bool,
     logger: logging.Logger,
@@ -93,20 +111,20 @@ def _run_pairs(
     """全ペアの結果を設定の順に返す。stop で中断した後のペアは SKIPPED として並べる。"""
     outcomes: list[PairOutcome] = []
     stopped = False
-    for pair in config.backup_pairs:
+    for pair in plan.config.backup_pairs:
         if stopped:
             outcomes.append(PairOutcome(name=pair.name, status=PairStatus.SKIPPED))
             continue
-        outcome = _run_pair(config, pair, dry_run=dry_run, logger=logger)
+        outcome = _run_pair(plan, pair, dry_run=dry_run, logger=logger)
         outcomes.append(outcome)
-        if outcome.status in _STOPS_RUN and config.error_behavior == "stop":
+        if outcome.status in _STOPS_RUN and plan.config.error_behavior == "stop":
             logger.error("error_behavior=stop のため処理を中断します")
             stopped = True
     return outcomes
 
 
 def _run_pair(
-    config: Config,
+    plan: BackupPlan,
     pair: BackupPair,
     *,
     dry_run: bool,
@@ -117,7 +135,7 @@ def _run_pair(
     logger.info("destination: %s", pair.destination)
 
     try:
-        result = _execute_pair(config, pair, dry_run=dry_run, logger=logger)
+        result = _execute_pair(plan, pair, dry_run=dry_run, logger=logger)
     except BackupAbortedError as err:
         logger.error("[%s] %s", pair.name, err)
         return PairOutcome(name=pair.name, status=PairStatus.ABORTED)
@@ -143,29 +161,32 @@ def _verify_disjoint(destination: Path, protected: Path) -> None:
         )
 
 
-def verify_layout(selected: Sequence[BackupPair], configured: Sequence[BackupPair]) -> None:
+def prepare_backup(config: Config, configured: Sequence[BackupPair]) -> BackupPlan:
     """削除同期が未選択のペアにも及ばないよう、全設定と突き合わせる。"""
-    for pair in selected:
+    paths = {Path(name) for pair in configured for name in (pair.source, pair.destination)}
+    roots = {path: _directory_id(path) for path in paths}
+    for pair in config.backup_pairs:
         destination = Path(pair.destination)
         for other in configured:
             _verify_disjoint(destination, Path(other.source))
             if other is not pair:
                 _verify_disjoint(destination, Path(other.destination))
+    return BackupPlan(config, roots)
 
 
 def _execute_pair(
-    config: Config,
+    plan: BackupPlan,
     pair: BackupPair,
     *,
     dry_run: bool,
     logger: logging.Logger,
 ) -> RsyncResult:
+    config = plan.config
     source = Path(pair.source)
     destination = Path(pair.destination)
 
     _verify_path(source, role="バックアップ元", mode="read")
     _verify_path(destination, role="バックアップ先", mode="write")
-    _verify_disjoint(destination, source)
     _verify_capacity(
         source=source,
         destination=destination,
@@ -180,6 +201,10 @@ def _execute_pair(
     )
     logger.info("[%s] rsync %s", pair.name, " ".join(options))
 
+    # 確認待ちや容量の計測中にディスク・リンク先が替わったら削除同期を始めない。
+    for path, original in plan.roots.items():
+        if _directory_id(path) != original:
+            raise BackupAbortedError(f"確認後にディレクトリが変わりました: {path}")
     return rsync_run(
         source=source,
         destination=destination,
