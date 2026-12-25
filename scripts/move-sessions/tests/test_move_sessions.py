@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -213,6 +214,48 @@ def test_rejects_truncated_appledouble(raw: Path, work: Path, trailer: bytes) ->
     assert list(work.iterdir()) == []
 
 
+def test_preserves_appledouble_bytes_even_if_the_copier_drops_them(
+    raw: Path, work: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = (
+        bytes.fromhex("0005160700020000")
+        + b"Mac OS X        "
+        + struct.pack(">HIII", 1, 2, 38, 4)
+        + b"fork"
+    )
+    metadata = Path("Capture/._image.raw")
+    (raw / "B" / metadata).write_bytes(data)
+
+    def without_metadata(source: Path, target: Path) -> None:
+        shutil.copytree(source, target, ignore=shutil.ignore_patterns("._*"))
+
+    monkeypatch.setattr(move, "copy_session", without_metadata)
+    assert move.main(["--yes", "B"], raw, work) == 0
+    assert (work / "B" / metadata).read_bytes() == data
+    assert not (raw / "B").exists()
+
+
+@pytest.mark.parametrize("parent_link", [True, False])
+def test_rechecks_work_directory_after_confirmation(
+    raw: Path, work: Path, monkeypatch: pytest.MonkeyPatch, parent_link: bool
+) -> None:
+    def replace_work(prompt: str) -> str:
+        if parent_link:
+            work.parent.rename(work.parent.with_name("previous"))
+            other = work.parents[1] / "other"
+            (other / "_RAW").mkdir(parents=True)
+            work.parent.symlink_to(other)
+        else:
+            work.rename(work.with_name("previous"))
+            work.mkdir()
+        return "y"
+
+    monkeypatch.setattr("builtins.input", replace_work)
+    assert move.main(["B"], raw, work) != 0
+    assert list(work.iterdir()) == []
+    assert (raw / "B/Capture/image.raw").read_bytes() == b"photo"
+
+
 @pytest.mark.parametrize("failure", ["copy", "corrupt", "missing", "changed", "collision"])
 def test_failure_keeps_original_and_cleans_staging(
     raw: Path, work: Path, monkeypatch: pytest.MonkeyPatch, failure: str
@@ -241,20 +284,22 @@ def test_failure_keeps_original_and_cleans_staging(
 
 
 @pytest.mark.parametrize("side", ["original", "published"])
+@pytest.mark.parametrize("replacement", [b"replacement", b"other"])
 def test_cleanup_never_removes_a_changed_file_or_its_only_copy(
-    raw: Path, work: Path, monkeypatch: pytest.MonkeyPatch, side: str
+    raw: Path, work: Path, monkeypatch: pytest.MonkeyPatch, side: str, replacement: bytes
 ) -> None:
     publish = move.publish
 
     def edit_after_publish(staged: Path, target: Path) -> None:
         publish(staged, target)
         changed = raw / "B" if side == "original" else target
-        (changed / "Capture/image.raw").write_bytes(b"replacement")
+        image = changed / "Capture/image.raw"
+        before = image.stat()
+        image.write_bytes(replacement)
+        os.utime(image, ns=(before.st_atime_ns, before.st_mtime_ns))
 
     monkeypatch.setattr(move, "publish", edit_after_publish)
     assert move.main(["--yes", "B"], raw, work) != 0
-    original, copied = (
-        (b"replacement", b"photo") if side == "original" else (b"photo", b"replacement")
-    )
+    original, copied = (replacement, b"photo") if side == "original" else (b"photo", replacement)
     assert (raw / "B/Capture/image.raw").read_bytes() == original
     assert (work / "B/Capture/image.raw").read_bytes() == copied

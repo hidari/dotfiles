@@ -18,7 +18,7 @@ from backup_tool.config import Config, ConfigError, load_config
 from backup_tool.disk import DU_COMMAND
 from backup_tool.logging_setup import LogFormat, configure_logging, rotate_old_logs
 from backup_tool.rsync import RSYNC_COMMAND
-from backup_tool.runner import ExitCode, run_backup
+from backup_tool.runner import BackupAbortedError, ExitCode, run_backup, verify_layout
 
 _DEFAULT_CONFIG_NAME = "backup.toml"
 _LOG_DIR_NAME = ".backup_logs"
@@ -38,10 +38,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return int(ExitCode.NOT_STARTED)
 
     try:
-        config = load_config(config_path.read_bytes())
-        if parsed.pair:
-            config = _select_pairs(config, parsed.pair)
-    except ConfigError as err:
+        all_pairs = load_config(config_path.read_bytes())
+        config = _select_pairs(all_pairs, parsed.pair) if parsed.pair else all_pairs
+        verify_layout(config.backup_pairs, all_pairs.backup_pairs)
+    except (ConfigError, BackupAbortedError, OSError) as err:
         print(f"設定ファイルが不正です: {err}", file=sys.stderr)
         return int(ExitCode.NOT_STARTED)
 
@@ -54,10 +54,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     log_dir = _resolve_log_dir(config_path, config.log_base_dir)
     log_file = _prepare_log_file(log_dir, dry_run=parsed.dry_run)
     log_format = LogFormat(parsed.log_format)
-    configure_logging(logger=logger, log_file=log_file, log_format=log_format)
-
     if not parsed.dry_run:
         rotate_old_logs(log_dir, retention_days=config.log_retention_days)
+    configure_logging(logger=logger, log_file=log_file, log_format=log_format)
 
     if parsed.dry_run:
         logger.info("DRY-RUN モード: 実際のコピーは行いません")

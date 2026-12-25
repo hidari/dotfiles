@@ -10,7 +10,7 @@ macOS で `rsync` を使って外付けストレージにバックアップす�
 - 既知の無害なエラー (`.Spotlight-V100` の削除失敗など) は自動抑制
 - 容量不足・未マウント・権限不足を事前にチェック
 - `--log-format=json` で構造化ログに切り替え可能
-- ログファイルは日次ローテーションされ、古いものは自動削除
+- 通常実行の開始時に古いログを削除し、実行時刻をファイル名にして記録
 - Dry-run モードで実行内容を事前確認可能
 
 ## 必要要件
@@ -91,7 +91,7 @@ backup -n
 ### 撮影データを同期する
 
 Mac の作業用フォルダと外付けディスクの退避用フォルダを、バックアップ先の別々のディレクトリに対応させます。
-同期元と同期先はあらかじめ作成し、一方の同期先を別の同期先の中に入れないでください。
+同期元と同期先はあらかじめ作成してください。同期先がいずれかの同期元や他の同期先と同じか、入れ子になっている設定は拒否します。
 
 次の例では `Pictures` が Mac の写真フォルダ全体、`Archive` が退避用の `_RAW` を指します。
 `--pair` を繰り返すと指定したペアだけを設定順に実行し、省略すると全ペアを実行します。
@@ -99,11 +99,17 @@ Mac の作業用フォルダと外付けディスクの退避用フォルダを�
 
 ```bash
 backup -n --pair Pictures --pair Archive
-backup --pair Pictures --pair Archive
 ```
 
-撮影データを移動すると、次の同期で移動前の場所に対応するバックアップが削除されます。
-データ移動とバックアップは同時に実行せず、移動先のバックアップが完了してから移動元を同期すると、転送に失敗した場合も元のバックアップが残ります。
+撮影データを移動すると、移動元の次回同期で以前のバックアップが削除されます。
+データ移動中は同期を避け、外付けディスクから Mac に戻した後は次の順で実行してください。
+
+1. 上の dry-run で転送と削除の対象を確認します。
+2. `backup --pair Pictures` を実行し、ログが完全な成功を示し、移動した写真がバックアップ先にあることを確認します。
+3. 確認できた場合だけ `backup --pair Archive` を実行します。
+
+Mac から退避したときは順序を逆にします。一括実行では、既定で失敗後も次のペアに進みます。
+`error_behavior = "stop"` でも rsync の終了コード 23 は部分的成功として続行するため、終了コードだけで判断しないでください。
 
 ### JSON ログ
 
@@ -122,21 +128,8 @@ backup --config /path/to/custom.toml
 
 ## 除外されるファイル
 
-以下のファイル・ディレクトリはバックアップから自動的に除外されます。詳細は `src/backup_tool/excludes.py` を参照してください。
-
-### macOS システムファイル
-
-- `.DS_Store` / `._*` / `.localized` / `.VolumeIcon.icns`
-- `.Spotlight-V100` / `.metadata_never_index*`
-- `.Trashes` / `.TemporaryItems`
-- `.fseventsd` / `.DocumentRevisions-V100`
-- `.ql_*` / `.apdisk`
-- `.PKInstallSandboxManager*`
-- `.AppleDB` / `.AppleDesktop`
-
-### Windows システムファイル
-
-- `Thumbs.db` / `desktop.ini`
+macOS の `.DS_Store` や Windows の `Thumbs.db` などは自動的に除外されます。
+パターンの一覧は [excludes.py の DEFAULT_EXCLUDES](src/backup_tool/excludes.py) を参照してください。
 
 個別に除外を追加したい場合は `backup.toml` の `additional_excludes` (全ペア共通) か `[[backup_pairs]].excludes` (ペア固有) を編集します。
 

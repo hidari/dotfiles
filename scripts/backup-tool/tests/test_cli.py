@@ -239,6 +239,52 @@ def _photo_config(tmp_path: Path) -> Path:
     return config
 
 
+def test_zero_retention_keeps_this_runs_log(tmp_path: Path) -> None:
+    config = _write_config(tmp_path)
+    config.write_text(
+        config.read_text().replace("log_retention_days = 90", "log_retention_days = 0")
+    )
+    old = tmp_path / ".backup_logs/backup_previous.log"
+    old.parent.mkdir()
+    old.touch()
+    assert main(["--config", str(config), "--log-format=json"]) == 0
+    assert not old.exists()
+    (current,) = old.parent.glob("backup_*.log")
+    assert "exit=0" in current.read_text()
+
+
+@pytest.mark.parametrize("overlap", ["same", "ancestor", "child", "link", "other", "destination"])
+def test_refuses_overlapping_mirrors_before_any_rsync(
+    tmp_path: Path, fake_command: FakeCommand, overlap: str
+) -> None:
+    config = _photo_config(tmp_path)
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    if overlap == "same":
+        target = source
+    elif overlap == "ancestor":
+        source = target / "shoot"
+        source.mkdir()
+    elif overlap == "child":
+        target = source / "backup"
+        target.mkdir()
+    elif overlap == "link":
+        target = tmp_path / "alias"
+        target.symlink_to(source)
+    elif overlap == "other":
+        target = tmp_path / "Archive"
+    else:
+        target = tmp_path / "Backup"
+    config.write_text(
+        config.read_text()
+        .replace(str(tmp_path / "src"), str(source))
+        .replace(str(tmp_path / "dst"), str(target))
+    )
+    calls = _install_present(fake_command, tmp_path, missing=set())
+    assert main(["--config", str(config), "--pair", "local", "--dry-run"]) != 0
+    assert count_lines(calls) == 0
+
+
 class TestPairSelection:
     def test_mirrors_only_selected_pairs_with_real_rsync(self, tmp_path: Path) -> None:
         config = _photo_config(tmp_path)

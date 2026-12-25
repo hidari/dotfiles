@@ -80,11 +80,21 @@ class Stamp(NamedTuple):
     mode: int
     size: int
     modified: int
+    changed: int
 
 
 def stamp(path: Path) -> Stamp:
     info = path.lstat()
-    return Stamp(info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns)
+    return Stamp(
+        info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    )
+
+
+def directory_id(folder: Path) -> tuple[Path, int, int]:
+    info = folder.lstat()
+    if not stat.S_ISDIR(info.st_mode):
+        raise ValueError(f"Expected a directory: {folder}")
+    return folder.resolve(strict=True), info.st_dev, info.st_ino
 
 
 def check_appledouble(path: Path, size: int) -> None:
@@ -152,13 +162,15 @@ def copy_session(source: Path, target: Path) -> None:
 def verify(source: Path, target: Path, entries: dict[Path, Stamp]) -> dict[Path, Stamp]:
     verified = {}
     for relative, info in entries.items():
-        if relative.name.startswith("._"):
-            continue
         copied = target / relative
         if stat.S_ISDIR(info.mode):
             if not stat.S_ISDIR(copied.lstat().st_mode):
                 raise ValueError(f"Missing directory: {copied}")
             continue
+        # ditto は拡張属性に戻せなかった AppleDouble も省略する。元のバイト列も保持する。
+        if relative.name.startswith("._") and not os.path.lexists(copied):
+            with (source / relative).open("rb") as metadata, copied.open("xb") as output:
+                shutil.copyfileobj(metadata, output)
         verified[relative] = stamp(copied)
         if not stat.S_ISREG(verified[relative].mode):
             raise ValueError(f"Expected a regular file: {copied}")
@@ -194,7 +206,11 @@ def publish(staged: Path, target: Path) -> None:
         os.close(fd)
 
 
-def transfer(source: Path, target: Path, entries: dict[Path, Stamp]) -> None:
+def transfer(
+    source: Path, target: Path, entries: dict[Path, Stamp], work_id: tuple[Path, int, int]
+) -> None:
+    if directory_id(target.parent) != work_id or stamp(source) != entries[Path()]:
+        raise ValueError("Source or destination changed before transfer")
     print(f"Copying {source.name} ...", flush=True)
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".move-") as temp:
         staged = Path(temp) / source.name
@@ -203,15 +219,22 @@ def transfer(source: Path, target: Path, entries: dict[Path, Stamp]) -> None:
         verified = verify(source, staged, entries)
         if snapshot(source) != entries:
             raise ValueError(f"Source changed during transfer: {source}")
+        if directory_id(target.parent) != work_id:
+            raise ValueError("Destination changed during transfer")
         publish(staged, target)
 
-    # 追加されたファイルを巻き込まない。exFAT の ._ は本体の削除時に macOS が消す。
+    if directory_id(target.parent) != work_id or snapshot(source) != entries:
+        raise ValueError("Source or destination changed before cleanup")
+    if any(stamp(target / path) != info for path, info in verified.items()):
+        raise ValueError(f"Published files changed: {target}")
+
+    # 追加されたファイルを巻き込まない。exFAT の ._ は本体と同時に消える場合がある。
     print(f"Verified {target}. Removing the source ...", flush=True)
     for relative, previous in reversed(entries.items()):
         path = source / relative
         if stat.S_ISDIR(previous.mode):
             path.rmdir()
-        elif not relative.name.startswith("._"):
+        elif not relative.name.startswith("._") or os.path.lexists(path):
             if stamp(path) != previous or stamp(target / relative) != verified[relative]:
                 raise ValueError(f"File changed, stopping cleanup: {relative}")
             path.unlink()
@@ -241,9 +264,8 @@ def main(argv: Sequence[str], root: Path, work: Path) -> int:
             raise ValueError("--yes requires explicit session folders")
         if work.is_symlink() or not work.is_dir() or not os.access(work, os.W_OK):
             raise ValueError(f"Expected a writable destination directory: {work}")
-        if root.resolve().is_relative_to(work.resolve()) or work.resolve().is_relative_to(
-            root.resolve()
-        ):
+        work_id = directory_id(work)
+        if root.resolve().is_relative_to(work_id[0]) or work_id[0].is_relative_to(root.resolve()):
             raise ValueError("Source and destination overlap")
 
         observed = {path: stamp(path) for path in candidates}
@@ -280,7 +302,7 @@ def main(argv: Sequence[str], root: Path, work: Path) -> int:
             if answer.strip().lower() != "y":
                 return 1
         for source, target, entries in plan:
-            transfer(source, target, entries)
+            transfer(source, target, entries, work_id)
         return 0
     except (EOFError, KeyboardInterrupt):
         print("Cancelled.", file=sys.stderr)

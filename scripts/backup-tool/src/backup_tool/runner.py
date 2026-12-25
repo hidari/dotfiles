@@ -133,6 +133,26 @@ def _run_pair(
     return PairOutcome(name=pair.name, status=status, filtered_errors=result.filtered_errors)
 
 
+def _verify_disjoint(destination: Path, protected: Path) -> None:
+    # 大文字小文字や Unicode 正規化の違いがあっても同じ実体なら拒否する。
+    parent, child = sorted((destination.resolve(), protected.resolve()), key=lambda p: len(p.parts))
+    ancestor = Path(*child.parts[: len(parent.parts)])
+    if parent == ancestor or (parent.exists() and ancestor.exists() and parent.samefile(ancestor)):
+        raise BackupAbortedError(
+            f"バックアップ先が他のパスと重複しています: {destination} / {protected}"
+        )
+
+
+def verify_layout(selected: Sequence[BackupPair], configured: Sequence[BackupPair]) -> None:
+    """削除同期が未選択のペアにも及ばないよう、全設定と突き合わせる。"""
+    for pair in selected:
+        destination = Path(pair.destination)
+        for other in configured:
+            _verify_disjoint(destination, Path(other.source))
+            if other is not pair:
+                _verify_disjoint(destination, Path(other.destination))
+
+
 def _execute_pair(
     config: Config,
     pair: BackupPair,
@@ -145,6 +165,7 @@ def _execute_pair(
 
     _verify_path(source, role="バックアップ元", mode="read")
     _verify_path(destination, role="バックアップ先", mode="write")
+    _verify_disjoint(destination, source)
     _verify_capacity(
         source=source,
         destination=destination,

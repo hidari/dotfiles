@@ -1,7 +1,6 @@
 """rsync に渡す基本除外パターン。
 
 macOS / Windows が自動生成する不要なシステムファイルをバックアップから除外する。
-旧 backup.sh の EXCLUDE_LIST (108-151 行) と 1:1 に対応する。
 """
 
 from __future__ import annotations
