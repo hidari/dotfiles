@@ -75,6 +75,14 @@ additional_excludes = []
 # source = "/Volumes/Data/Photos"
 # destination = "/Volumes/Backup/Photos"
 # excludes = ["*.tmp", "cache/"]
+#
+# 退避した撮影データを別の保存先へミラーする例。両端の _RAW は先に作成する。
+# 退避元から作業用の Mac に戻したセッションは、次の同期でこの保存先からも消える。
+# [[backup_pairs]]
+# name = "Archive"
+# source = "/Volumes/Archive/_RAW"
+# destination = "/Volumes/Backup/Archive-Backup/_RAW"
+# prune_finder_metadata = true
 
 [[backup_pairs]]
 name = "<ペア名>"

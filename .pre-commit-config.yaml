@@ -41,6 +41,34 @@ repos:
         pass_filenames: false
         files: ^scripts/backup-tool/(src|tests)/.*\.py$
 
+      - id: move-sessions-ruff-check
+        name: move-sessions ruff check
+        language: system
+        entry: uv run --locked --directory scripts/move-sessions ruff check src tests
+        pass_filenames: false
+        files: ^scripts/move-sessions/(src|tests)/.*\.py$
+
+      - id: move-sessions-ruff-format
+        name: move-sessions ruff format --check
+        language: system
+        entry: uv run --locked --directory scripts/move-sessions ruff format --check src tests
+        pass_filenames: false
+        files: ^scripts/move-sessions/(src|tests)/.*\.py$
+
+      - id: move-sessions-mypy
+        name: move-sessions mypy
+        language: system
+        entry: uv run --locked --directory scripts/move-sessions mypy src tests
+        pass_filenames: false
+        files: ^scripts/move-sessions/(src|tests)/.*\.py$
+
+      - id: move-sessions-pytest
+        name: move-sessions pytest
+        language: system
+        entry: uv run --locked --directory scripts/move-sessions pytest -q
+        pass_filenames: false
+        files: ^scripts/move-sessions/(src|tests)/.*\.py$
+
       - id: config-guard-ruff-check
         name: config-guard ruff check
         language: system

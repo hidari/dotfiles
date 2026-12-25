@@ -1,8 +1,6 @@
 # ストレージバックアップツール
 
-macOS 向けの rsync ベース外部ストレージバックアップツールです。
-`rsync` を `subprocess` 経由で呼び出す Python CLI として実装されており、
-ユニットテストと型検査によって信頼性を担保しています。
+macOS で `rsync` を使って外付けストレージにバックアップする Python CLI です。
 
 ## 特徴
 
@@ -55,7 +53,7 @@ cp backup.example.toml backup.toml
 $EDITOR backup.toml
 ```
 
-主な項目:
+主な設定項目を以下に示します。
 
 | キー | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
@@ -66,8 +64,8 @@ $EDITOR backup.toml
 | `additional_excludes` | string 配列 | no | 全ペア共通で追加する除外パターン |
 | `[[backup_pairs]]` | テーブル配列 | yes | 1 ペア以上のバックアップ対象 |
 
-`backup_pairs` の各要素には `name` / `source` / `destination` が必須で、
-`excludes` はオプションです (ペア固有の除外パターン)。
+`backup_pairs` の各要素には `name` / `source` / `destination` を指定します。
+ペア固有の除外パターンは `excludes`、削除対象のフォルダに残る Finder の管理ファイルの扱いは `prune_finder_metadata` で設定できます。
 
 ## 使い方
 
@@ -78,8 +76,7 @@ backup
 ```
 
 設定内容の確認プロンプトが表示され、`y` で実行を開始します。
-非 TTY 環境 (cron など) および `--log-format=json` 指定時は
-確認プロンプトをスキップします。
+非 TTY 環境 (cron など) および `--log-format=json` 指定時は確認プロンプトをスキップします。
 
 ### Dry-run (事前確認)
 
@@ -89,12 +86,28 @@ backup --dry-run
 backup -n
 ```
 
-初めて使うとき、または `--delete-before` の影響が気になるときは
-必ず dry-run で動作を確認してください。
+初めて使うとき、または `--delete-before` の影響が気になるときは必ず dry-run で動作を確認してください。
+
+### 撮影データを同期する
+
+Mac の作業用フォルダと外付けディスクの退避用フォルダを、バックアップ先の別々のディレクトリに対応させます。
+同期元と同期先はあらかじめ作成し、一方の同期先を別の同期先の中に入れないでください。
+
+次の例では `Pictures` が Mac の写真フォルダ全体、`Archive` が退避用の `_RAW` を指します。
+`--pair` を繰り返すと指定したペアだけを設定順に実行し、省略すると全ペアを実行します。
+名前が見つからない場合や設定内で重複している場合は同期を開始しません。
+
+```bash
+backup -n --pair Pictures --pair Archive
+backup --pair Pictures --pair Archive
+```
+
+撮影データを移動すると、次の同期で移動前の場所に対応するバックアップが削除されます。
+データ移動とバックアップは同時に実行せず、移動先のバックアップが完了してから移動元を同期すると、転送に失敗した場合も元のバックアップが残ります。
 
 ### JSON ログ
 
-ログを 1 行 1 JSON オブジェクトで出力します。
+バックアップのログを 1 行 1 JSON オブジェクトで出力します。
 cron 運用やログ集約システムへの投入に便利です。
 
 ```bash
@@ -109,8 +122,7 @@ backup --config /path/to/custom.toml
 
 ## 除外されるファイル
 
-以下のファイル・ディレクトリは自動的に除外されます。詳細は
-`src/backup_tool/excludes.py` を参照してください。
+以下のファイル・ディレクトリはバックアップから自動的に除外されます。詳細は `src/backup_tool/excludes.py` を参照してください。
 
 ### macOS システムファイル
 
@@ -126,26 +138,16 @@ backup --config /path/to/custom.toml
 
 - `Thumbs.db` / `desktop.ini`
 
-個別に除外を追加したい場合は `backup.toml` の
-`additional_excludes` (全ペア共通) か `[[backup_pairs]].excludes`
-(ペア固有) を編集します。
+個別に除外を追加したい場合は `backup.toml` の `additional_excludes` (全ペア共通) か `[[backup_pairs]].excludes` (ペア固有) を編集します。
 
-除外パターンはあくまで「ソースから転送しない」ルールで、バックアップ先に
-既存の excludes 対象ファイルがあっても削除はしません。これは macOS 保護
-ディレクトリ (`.Trashes` / `.Spotlight-V100` など) への削除試行が
-`Operation not permitted` を誘発するのを防ぐためです。
+既定では除外対象をバックアップ先でも保護し、macOS の保護ディレクトリへの削除試行を防ぎます。
+`prune_finder_metadata = true` を設定したペアでは、元から消えたフォルダの削除を妨げないよう、その中の `.DS_Store` と `._*` も一緒に削除します。
+元に残っているフォルダではこれらも引き続き保護します。
 
 ## ログ
 
 ログは既定で `.backup_logs/backup_YYYYMMDD_HHMMSS.log` として保存されます。
 `log_base_dir` を設定すれば出力先を変更できます。
-
-```
-/Volumes/Primary/.backup_logs/
-  ├── backup_20260401_143000.log
-  ├── backup_20260402_093000.log
-  └── ...
-```
 
 保持期間を超えた古いログは実行時に自動削除されます。
 
@@ -162,8 +164,7 @@ backup --config /path/to/custom.toml
 
 ### 依存関係
 
-開発用パッケージ (`pytest`, `pytest-cov`, `ruff`, `mypy`) は `uv sync`
-で自動的にインストールされます。
+開発用パッケージ (`pytest`, `pytest-cov`, `ruff`, `mypy`) は `uv sync` で自動的にインストールされます。統合テストでは一時ディレクトリ上で実際の `rsync` を使います。
 
 ### テスト
 
@@ -198,22 +199,18 @@ ls /Volumes/
 ### 総容量が不足しています
 
 バックアップ先の総容量がソースデータ + マージンに満たない場合に表示されます。
-対処:
 
 1. `backup.toml` の `minimum_free_space_gb` を小さくする (最低 50 GB 程度を推奨)
 2. より大きなストレージに変更する
 
 ### Operation not permitted
 
-`.Spotlight-V100` や `.Trashes` へのアクセス拒否エラーは macOS の保護機能による
-正常動作で、ログ上は「抑制されたシステムエラー」として集計のみ表示されます。
+`.Spotlight-V100` や `.Trashes` へのアクセス拒否エラーは macOS の保護機能による正常動作で、ログ上は「抑制されたシステムエラー」として集計のみ表示されます。
 実データには影響しません。
 
 ### 部分的成功 (rsync code 23)
 
-rsync が「一部ファイルを転送できなかった」ことを示すコードです。多くは
-システム保護ファイルの削除失敗で、データのバックアップ自体は成功しています。
-詳細はログファイルで確認してください。
+rsync が一部のファイルや属性を転送できなかったことを示します。ログを確認し、必要なファイルが転送されたことを確かめてください。
 
 ## 注意事項
 
@@ -222,5 +219,4 @@ rsync が「一部ファイルを転送できなかった」ことを示すコ�
   初めて使うときは必ず dry-run で確認してください。
 - 設定ファイルの source / destination を取り違えるとデータが失われます。
   設定を保存する前に必ず見直してください。
-- cron / launchd で定期実行する場合は `--log-format=json` と
-  ログの定期的な監視をセットで設定することを推奨します。
+- cron / launchd で定期実行する場合は `--log-format=json` とログの定期的な監視をセットで設定することを推奨します。

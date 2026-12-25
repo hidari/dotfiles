@@ -23,6 +23,24 @@ if TYPE_CHECKING:
 
 
 class TestBuildOptions:
+    def test_metadata_is_protected_by_default(self) -> None:
+        options = build_options(excludes=(".DS_Store", "._*"), dry_run=False)
+        assert options[-2:] == ["--exclude=.DS_Store", "--exclude=._*"]
+
+    def test_only_finder_metadata_can_expire_with_a_directory(self) -> None:
+        options = build_options(
+            excludes=(".DS_Store", "._*", ".Trashes", "keep"),
+            dry_run=True,
+            prune_finder_metadata=True,
+        )
+        assert options[-5:] == [
+            "--filter=-p .DS_Store",
+            "--filter=-p ._*",
+            "--exclude=.Trashes",
+            "--exclude=keep",
+            "--dry-run",
+        ]
+
     def test_core_flags(self) -> None:
         options = build_options(excludes=(), dry_run=False)
         assert "-avh" in options

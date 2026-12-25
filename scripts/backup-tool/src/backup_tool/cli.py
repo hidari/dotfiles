@@ -7,7 +7,9 @@ import logging
 import os
 import shutil
 import sys
+from collections import Counter
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
@@ -37,6 +39,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         config = load_config(config_path.read_bytes())
+        if parsed.pair:
+            config = _select_pairs(config, parsed.pair)
     except ConfigError as err:
         print(f"設定ファイルが不正です: {err}", file=sys.stderr)
         return int(ExitCode.NOT_STARTED)
@@ -86,6 +90,15 @@ def _missing_commands() -> list[str]:
     return [name for name in _REQUIRED_COMMANDS if shutil.which(name) is None]
 
 
+def _select_pairs(config: Config, names: Sequence[str]) -> Config:
+    """全指定を検証してから、設定順で各ペアを一度だけ実行する。"""
+    counts = Counter(pair.name for pair in config.backup_pairs)
+    for name in names:
+        if counts[name] != 1:
+            raise ConfigError(f"--pair {name!r} に該当するペアが {counts[name]} 件あります")
+    return replace(config, backup_pairs=tuple(p for p in config.backup_pairs if p.name in names))
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         prog="backup",
@@ -96,6 +109,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         action="store_true",
         help="実際のコピーを行わず内容を確認",
+    )
+    parser.add_argument(
+        "--pair",
+        action="append",
+        metavar="NAME",
+        help="指定した名前のペアだけを実行 (複数指定可、既定は全ペア)",
     )
     parser.add_argument(
         "--log-format",
@@ -154,12 +173,15 @@ def _log_configuration(config: Config, *, config_path: Path) -> None:
     logger.info("error_behavior: %s", config.error_behavior)
     for index, pair in enumerate(config.backup_pairs, start=1):
         logger.info(
-            "[%d] %s: %s -> %s%s",
+            "[%d] %s: %s -> %s%s%s",
             index,
             pair.name,
             pair.source,
             pair.destination,
             f" (excludes: {', '.join(pair.excludes)})" if pair.excludes else "",
+            " (削除対象のフォルダ内では Finder の管理ファイルも削除)"
+            if pair.prune_finder_metadata
+            else "",
         )
     if config.additional_excludes:
         logger.info("追加の除外パターン: %s", ", ".join(config.additional_excludes))

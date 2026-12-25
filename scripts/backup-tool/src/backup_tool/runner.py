@@ -154,7 +154,9 @@ def _execute_pair(
     )
 
     excludes = _build_excludes(config=config, pair=pair)
-    options = build_options(excludes=excludes, dry_run=dry_run)
+    options = build_options(
+        excludes=excludes, dry_run=dry_run, prune_finder_metadata=pair.prune_finder_metadata
+    )
     logger.info("[%s] rsync %s", pair.name, " ".join(options))
 
     return rsync_run(

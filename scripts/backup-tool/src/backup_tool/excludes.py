@@ -12,9 +12,13 @@ _BACKUP_SCRIPT: tuple[str, ...] = (
 )
 
 # Finder とファイル管理関連
-_FINDER: tuple[str, ...] = (
+FINDER_METADATA: tuple[str, ...] = (
     ".DS_Store",  # Finder の表示設定ファイル
     "._*",  # AppleDouble ファイル (リソースフォーク/メタデータ)
+)
+
+_FINDER: tuple[str, ...] = (
+    *FINDER_METADATA,
     ".localized",  # フォルダ名の多言語表示用ファイル
     ".VolumeIcon.icns",  # ボリュームのカスタムアイコン
 )

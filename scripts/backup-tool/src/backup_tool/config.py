@@ -22,6 +22,7 @@ class BackupPair:
     source: str
     destination: str
     excludes: tuple[str, ...] = ()
+    prune_finder_metadata: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +113,9 @@ def _parse_backup_pair(entry: Any, index: int) -> BackupPair:
     name = _require_str(entry, "name", index)
     source = _require_str(entry, "source", index)
     destination = _require_str(entry, "destination", index)
+    prune = entry.get("prune_finder_metadata", False)
+    if not isinstance(prune, bool):
+        raise ConfigError(f"backup_pairs[{index}].prune_finder_metadata は真偽値で指定してください")
     excludes_raw = entry.get("excludes", [])
     if not isinstance(excludes_raw, list):
         raise ConfigError(f"backup_pairs[{index}].excludes は配列である必要があります")
@@ -123,6 +127,7 @@ def _parse_backup_pair(entry: Any, index: int) -> BackupPair:
         source=source,
         destination=destination,
         excludes=tuple(excludes_raw),
+        prune_finder_metadata=prune,
     )
 
 

@@ -25,6 +25,7 @@ name = "メインSSD"
 source = "/Volumes/Primary"
 destination = "/Volumes/Secondary"
 excludes = ["node_modules"]
+prune_finder_metadata = true
 """.encode()
         config = load_config(toml)
         assert config == Config(
@@ -39,6 +40,7 @@ excludes = ["node_modules"]
                     source="/Volumes/Primary",
                     destination="/Volumes/Secondary",
                     excludes=("node_modules",),
+                    prune_finder_metadata=True,
                 ),
             ),
         )
@@ -58,6 +60,7 @@ destination = "/Volumes/B"
         assert config.error_behavior == "continue"
         assert config.additional_excludes == ()
         assert config.backup_pairs[0].excludes == ()
+        assert config.backup_pairs[0].prune_finder_metadata is False
 
     def test_handles_multiple_backup_pairs(self) -> None:
         toml = b"""
@@ -81,6 +84,20 @@ destination = "/Volumes/D"
 
 
 class TestValidation:
+    @pytest.mark.parametrize("invalid", ['"false"', "1"])
+    def test_rejects_non_boolean_metadata_policy(self, invalid: str) -> None:
+        toml = f"""
+minimum_free_space_gb = 0
+log_retention_days = 30
+[[backup_pairs]]
+name = "photos"
+source = "/Volumes/A"
+destination = "/Volumes/B"
+prune_finder_metadata = {invalid}
+"""
+        with pytest.raises(ConfigError, match="prune_finder_metadata"):
+            load_config(toml.encode())
+
     def test_rejects_invalid_toml_syntax(self) -> None:
         with pytest.raises(ConfigError, match="TOML"):
             load_config(b"not = valid = toml")
