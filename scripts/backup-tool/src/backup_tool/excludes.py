@@ -1,7 +1,6 @@
 """rsync に渡す基本除外パターン。
 
 macOS / Windows が自動生成する不要なシステムファイルをバックアップから除外する。
-旧 backup.sh の EXCLUDE_LIST (108-151 行) と 1:1 に対応する。
 """
 
 from __future__ import annotations
@@ -12,9 +11,13 @@ _BACKUP_SCRIPT: tuple[str, ...] = (
 )
 
 # Finder とファイル管理関連
-_FINDER: tuple[str, ...] = (
+FINDER_METADATA: tuple[str, ...] = (
     ".DS_Store",  # Finder の表示設定ファイル
     "._*",  # AppleDouble ファイル (リソースフォーク/メタデータ)
+)
+
+_FINDER: tuple[str, ...] = (
+    *FINDER_METADATA,
     ".localized",  # フォルダ名の多言語表示用ファイル
     ".VolumeIcon.icns",  # ボリュームのカスタムアイコン
 )

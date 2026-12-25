@@ -221,3 +221,159 @@ class TestMainUsageErrors:
             main(["--help"])
         assert excinfo.value.code == 0
         assert "usage:" in capsys.readouterr().out
+
+
+def _photo_config(tmp_path: Path) -> Path:
+    config = _write_config(tmp_path)
+    for name in ("Pictures", "Archive"):
+        (tmp_path / name / "_RAW").mkdir(parents=True)
+        (tmp_path / "Backup" / name / "_RAW").mkdir(parents=True)
+        with config.open("a", encoding="utf-8") as stream:
+            stream.write(
+                "[[backup_pairs]]\n"
+                f'name = "{name}"\n'
+                f'source = "{tmp_path / name / "_RAW"}"\n'
+                f'destination = "{tmp_path / "Backup" / name / "_RAW"}"\n'
+                "prune_finder_metadata = true\n"
+            )
+    return config
+
+
+def test_zero_retention_keeps_this_runs_log(tmp_path: Path) -> None:
+    config = _write_config(tmp_path)
+    config.write_text(
+        config.read_text().replace("log_retention_days = 90", "log_retention_days = 0")
+    )
+    old = tmp_path / ".backup_logs/backup_previous.log"
+    old.parent.mkdir()
+    old.touch()
+    assert main(["--config", str(config), "--log-format=json"]) == 0
+    assert not old.exists()
+    (current,) = old.parent.glob("backup_*.log")
+    assert "exit=0" in current.read_text()
+
+
+@pytest.mark.parametrize("overlap", ["same", "ancestor", "child", "link", "other", "destination"])
+def test_refuses_overlapping_mirrors_before_any_rsync(
+    tmp_path: Path, fake_command: FakeCommand, overlap: str
+) -> None:
+    config = _photo_config(tmp_path)
+    source = tmp_path / "src"
+    target = tmp_path / "dst"
+    if overlap == "same":
+        target = source
+    elif overlap == "ancestor":
+        source = target / "shoot"
+        source.mkdir()
+    elif overlap == "child":
+        target = source / "backup"
+        target.mkdir()
+    elif overlap == "link":
+        target = tmp_path / "alias"
+        target.symlink_to(source)
+    elif overlap == "other":
+        target = tmp_path / "Archive"
+    else:
+        target = tmp_path / "Backup"
+    config.write_text(
+        config.read_text()
+        .replace(str(tmp_path / "src"), str(source))
+        .replace(str(tmp_path / "dst"), str(target))
+    )
+    calls = _install_present(fake_command, tmp_path, missing=set())
+    assert main(["--config", str(config), "--pair", "local", "--dry-run"]) != 0
+    assert count_lines(calls) == 0
+
+
+@pytest.mark.parametrize("swap", ["source", "destination", "unselected", "directory"])
+def test_rechecks_paths_after_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, swap: str
+) -> None:
+    config = _photo_config(tmp_path)
+    archive = tmp_path / "Archive/_RAW"
+    target = tmp_path / "dst"
+    photo = archive / "photo.raw"
+    photo.write_bytes(b"original")
+    (tmp_path / "src/new.raw").write_bytes(b"new")
+
+    def confirm(prompt: str) -> str:
+        if swap == "unselected":
+            archive.rename(target / "moved")
+            archive.symlink_to(target / "moved")
+        else:
+            path = tmp_path / "src" if swap == "source" else target
+            path.rename(tmp_path / "previous")
+            if swap == "directory":
+                path.mkdir()
+            else:
+                path.symlink_to(archive)
+        return "y"
+
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", confirm)
+    assert main(["--config", str(config), "--pair", "local"]) == 3
+    assert photo.read_bytes() == b"original"
+    assert not (target / "new.raw").exists()
+
+
+class TestPairSelection:
+    def test_mirrors_only_selected_pairs_with_real_rsync(self, tmp_path: Path) -> None:
+        config = _photo_config(tmp_path)
+        other = tmp_path / "dst/unrelated"
+        other.write_bytes(b"untouched")
+        for name in ("Pictures", "Archive"):
+            source = tmp_path / name / "_RAW"
+            target = tmp_path / "Backup" / name / "_RAW"
+            (source / "month/shoot").mkdir(parents=True)
+            (source / "month/shoot/test.cosessiondb").write_bytes(name.encode())
+            (target / "old/Capture").mkdir(parents=True)
+            (target / "old/Capture/image.raw").write_bytes(b"obsolete")
+            (target / "month").mkdir()
+            for metadata in (".DS_Store", "._photo"):
+                (source / "month" / metadata).write_bytes(b"new")
+                (target / "month" / metadata).write_bytes(b"keep")
+                (target / "old/Capture" / metadata).write_bytes(b"obsolete")
+
+        args = [
+            "--config",
+            str(config),
+            "--pair",
+            "Archive",
+            "--pair",
+            "Pictures",
+            "--log-format=json",
+        ]
+        assert main([*args, "--dry-run"]) == 0
+        for name in ("Pictures", "Archive"):
+            assert sorted(p.name for p in (tmp_path / "Backup" / name / "_RAW").iterdir()) == [
+                "month",
+                "old",
+            ]
+        assert main(args) == 0
+        for name in ("Pictures", "Archive"):
+            target = tmp_path / "Backup" / name / "_RAW"
+            assert sorted(p.name for p in target.iterdir()) == ["month"]
+            assert (target / "month/shoot/test.cosessiondb").read_bytes() == name.encode()
+            assert (target / "month/.DS_Store").read_bytes() == b"keep"
+            assert (target / "month/._photo").read_bytes() == b"keep"
+            assert (
+                tmp_path / name / "_RAW/month/shoot/test.cosessiondb"
+            ).read_bytes() == name.encode()
+        assert other.read_bytes() == b"untouched"
+
+    @pytest.mark.parametrize("bad", ["missing", "duplicate"])
+    def test_invalid_name_stops_before_any_sync(
+        self,
+        tmp_path: Path,
+        fake_command: FakeCommand,
+        bad: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        config = _photo_config(tmp_path)
+        if bad == "duplicate":
+            config.write_text(config.read_text().replace('name = "local"', 'name = "Archive"'))
+        calls = _install_present(fake_command, tmp_path, missing=set())
+        name = "missing" if bad == "missing" else "Archive"
+        assert main(["--config", str(config), "--pair", "Pictures", "--pair", name]) == 1
+        assert name in capsys.readouterr().err
+        assert count_lines(calls) == 0

@@ -158,11 +158,13 @@ def caplog_info(caplog: pytest.LogCaptureFixture) -> pytest.LogCaptureFixture:
 
 
 def _run(config: Config) -> ExitCode:
-    return run_backup(config, dry_run=False, logger=logging.getLogger(_LOGGER_NAME))
+    plan = runner.prepare_backup(config, config.backup_pairs)
+    return run_backup(plan, dry_run=False, logger=logging.getLogger(_LOGGER_NAME))
 
 
 def _statuses(config: Config) -> list[tuple[str, PairStatus]]:
-    outcomes = _run_pairs(config, dry_run=False, logger=logging.getLogger(_LOGGER_NAME))
+    plan = runner.prepare_backup(config, config.backup_pairs)
+    outcomes = _run_pairs(plan, dry_run=False, logger=logging.getLogger(_LOGGER_NAME))
     return [(outcome.name, outcome.status) for outcome in outcomes]
 
 

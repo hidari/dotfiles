@@ -12,6 +12,8 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from backup_tool.excludes import FINDER_METADATA
+
 RSYNC_COMMAND = "rsync"
 
 # macOS が保護しているシステムディレクトリへのアクセス/削除エラーを抑制する。
@@ -35,7 +37,9 @@ class RsyncResult:
     filtered_errors: tuple[str, ...]
 
 
-def build_options(*, excludes: Sequence[str], dry_run: bool) -> list[str]:
+def build_options(
+    *, excludes: Sequence[str], dry_run: bool, prune_finder_metadata: bool = False
+) -> list[str]:
     """rsync に渡すオプション列を組み立てる。
 
     `--delete-excluded` は付けない (理由は README「除外されるファイル」参照)。
@@ -46,7 +50,12 @@ def build_options(*, excludes: Sequence[str], dry_run: bool) -> list[str]:
         "--progress",
         "--stats",
     ]
-    options.extend(f"--exclude={pattern}" for pattern in excludes)
+    for pattern in excludes:
+        # perishable は削除対象のディレクトリ内でだけ保護を解除する。
+        if prune_finder_metadata and pattern in FINDER_METADATA:
+            options.append(f"--filter=-p {pattern}")
+        else:
+            options.append(f"--exclude={pattern}")
     if dry_run:
         options.append("--dry-run")
     return options

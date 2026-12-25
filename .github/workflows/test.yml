@@ -152,6 +152,34 @@ jobs:
       - name: Pytest
         run: uv run pytest --cov=backup_tool --cov-report=term-missing
 
+  move-sessions:
+    name: move-sessions (python)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+        working-directory: scripts/move-sessions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup uv
+        uses: ./.github/actions/setup-uv
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      - name: Ruff check
+        run: uv run --locked ruff check src tests
+
+      - name: Ruff format check
+        run: uv run --locked ruff format --check src tests
+
+      - name: Mypy strict
+        run: uv run --locked mypy src tests
+
+      - name: Pytest
+        run: uv run --locked pytest -q
+
   gitleaks:
     name: gitleaks (leak guard)
     runs-on: ubuntu-24.04
