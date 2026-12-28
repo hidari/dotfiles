@@ -142,7 +142,7 @@ def _run_pair(
 
     if result.exit_code == 0:
         status = PairStatus.SUCCESS
-    elif result.exit_code == 23:
+    elif result.exit_code == 23 and not pair.preserve_xattrs:
         logger.warning("[%s] 部分的成功 (rsync code 23)", pair.name)
         status = PairStatus.PARTIAL
     else:
@@ -201,7 +201,10 @@ def _execute_pair(
 
     excludes = _build_excludes(config=config, pair=pair)
     options = build_options(
-        excludes=excludes, dry_run=dry_run, prune_finder_metadata=pair.prune_finder_metadata
+        excludes=excludes,
+        dry_run=dry_run,
+        prune_finder_metadata=pair.prune_finder_metadata,
+        preserve_xattrs=pair.preserve_xattrs,
     )
     logger.info("[%s] rsync %s", pair.name, " ".join(options))
 

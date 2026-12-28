@@ -6,8 +6,11 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import subprocess
+import sys
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +18,7 @@ from pathlib import Path
 from backup_tool.excludes import FINDER_METADATA
 
 RSYNC_COMMAND = "rsync"
+_XATTRS = "--xattrs"
 
 # macOS が保護しているシステムディレクトリへのアクセス/削除エラーを抑制する。
 _SUPPRESSIBLE_PATTERN = re.compile(
@@ -38,7 +42,11 @@ class RsyncResult:
 
 
 def build_options(
-    *, excludes: Sequence[str], dry_run: bool, prune_finder_metadata: bool = False
+    *,
+    excludes: Sequence[str],
+    dry_run: bool,
+    prune_finder_metadata: bool = False,
+    preserve_xattrs: bool = False,
 ) -> list[str]:
     """rsync に渡すオプション列を組み立てる。
 
@@ -50,6 +58,12 @@ def build_options(
         "--progress",
         "--stats",
     ]
+    if preserve_xattrs:
+        # ファイル本体を転送しない属性だけの変更も dry-run で確認できるようにする。
+        options.extend((_XATTRS, "--itemize-changes"))
+        if sys.platform == "darwin":
+            # 来歴とアプリのアクセス許可は各 Mac に管理を任せる。
+            options.extend(("--filter=-x com.apple.provenance", "--filter=-x com.apple.macl"))
     for pattern in excludes:
         # perishable は削除対象のディレクトリ内でだけ保護を解除する。
         if prune_finder_metadata and pattern in FINDER_METADATA:
@@ -78,6 +92,20 @@ def summarize_filtered_errors(lines: Iterable[str]) -> dict[str, int]:
     return counts
 
 
+def _rsync_command(options: Sequence[str]) -> str:
+    # 標準の openrsync は --xattrs 非対応。PATH 内の Homebrew 版を優先する。
+    if sys.platform != "darwin" or _XATTRS not in options:
+        return RSYNC_COMMAND
+    if shutil.which(RSYNC_COMMAND) != "/usr/bin/rsync":
+        return RSYNC_COMMAND
+    for directory in os.get_exec_path():
+        if directory in {"/opt/homebrew/bin", "/usr/local/bin"}:
+            executable = shutil.which(RSYNC_COMMAND, path=directory)
+            if executable:
+                return executable
+    return RSYNC_COMMAND
+
+
 def run(
     *,
     source: Path,
@@ -93,7 +121,7 @@ def run(
     source_arg = f"{str(source).rstrip('/')}/"
     destination_arg = str(destination).rstrip("/")
 
-    argv = [RSYNC_COMMAND, *options, source_arg, destination_arg]
+    argv = [_rsync_command(options), *options, source_arg, destination_arg]
 
     filtered: list[str] = []
     with subprocess.Popen(

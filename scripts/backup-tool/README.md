@@ -60,7 +60,7 @@ $EDITOR backup.toml
 | `minimum_free_space_gb` | int | yes | 容量チェックで使用する全ペア共通のマージン (GB) |
 | `log_retention_days` | int | yes | ログファイルの保持日数 |
 | `log_base_dir` | string | no | ログ出力先 (未指定時は設定ファイル隣の `.backup_logs/`) |
-| `error_behavior` | `"continue"` \| `"stop"` | no | ペアが失敗・中断したときの挙動 (デフォルト `continue`)。`stop` は最初に失敗・中断したペアで止め、残りのペアを実行しない。rsync code 23 は失敗に数えない |
+| `error_behavior` | `"continue"` \| `"stop"` | no | ペアが失敗・中断したときの挙動 (デフォルト `continue`)。`stop` は最初に失敗・中断したペアで止め、残りのペアを実行しない |
 | `additional_excludes` | string 配列 | no | 全ペア共通で追加する除外パターン |
 | `[[backup_pairs]]` | テーブル配列 | yes | 1 ペア以上のバックアップ対象 |
 
@@ -78,10 +78,21 @@ name = "Mirror"
 source = "/Volumes/Primary"
 destination = "/Volumes/Secondary"
 minimum_free_space_gb = 0
+preserve_xattrs = true
 ```
 
 この例では、同期元の使用量が同期先の総容量を超えると同期を中断します。
 容量チェックを通っても、同期先に残る除外ファイルや更新時の一時ファイルで空き容量が不足することがあります。
+
+### Finder タグやリソースフォークを同期する
+
+必要なペアに `preserve_xattrs = true` を指定すると、rsync の `--xattrs` でファイルとフォルダの拡張属性を同期します。既定は無効です。
+macOS では[拡張属性のフィルターに対応した rsync 3.1.3 以降](https://download.samba.org/pub/rsync/NEWS)が必要です。標準の openrsync が先に見つかる場合、このペアでは PATH にある Homebrew 版を優先します。
+ファイルの来歴 (`com.apple.provenance`) とアプリのアクセス許可 (`com.apple.macl`) は macOS に管理を任せ、同期から除外します。
+
+同期先にだけ付けたタグなどは上書きや削除の対象になります。初回は `backup --dry-run --pair Mirror` のように対象を絞って確認してください。
+ログの `.f........x` はファイル本体の転送を伴わない拡張属性の変更を示します。
+exFAT では macOS が属性の保存に AppleDouble ファイル (`._*`) を使います。ツールはこれを直接コピーする対象から除外します。Windows で見えても削除しないでください。
 
 ## 使い方
 
@@ -125,7 +136,7 @@ backup -n --pair Pictures --pair Archive
 3. 確認できた場合だけ `backup --pair Archive` を実行します。
 
 Mac から退避したときは順序を逆にします。一括実行では、既定で失敗後も次のペアに進みます。
-`error_behavior = "stop"` でも rsync の終了コード 23 は部分的成功として続行するため、終了コードだけで判断しないでください。
+部分的成功の場合は `error_behavior = "stop"` でも続行するため、終了コードだけで判断しないでください。
 
 ### JSON ログ
 
@@ -164,7 +175,7 @@ macOS の `.DS_Store` や Windows の `Thumbs.db` などは自動的に除外さ
 
 | コード | 意味 |
 | --- | --- |
-| 0 | 全ペアが完了 (完了は成功か、rsync code 23 の部分的成功) |
+| 0 | 全ペアが成功または部分的成功 |
 | 1 | 設定不備 (引数の誤り・実行に要る外部コマンドが PATH に無い場合を含む。無いコマンドの名前はエラーに出る)・ユーザー中止 |
 | 2 | 完了したペアと、失敗・中断したペアがある |
 | 3 | 完了したペアが無い (`error_behavior = "stop"` で未実行になったペアがあっても) |
@@ -216,9 +227,10 @@ ls /Volumes/
 `.Spotlight-V100` や `.Trashes` へのアクセス拒否エラーは macOS の保護機能による正常動作で、ログ上は「抑制されたシステムエラー」として集計のみ表示されます。
 実データには影響しません。
 
-### 部分的成功 (rsync code 23)
+### 一部のファイルや属性を転送できない (rsync code 23)
 
-rsync が一部のファイルや属性を転送できなかったことを示します。ログを確認し、必要なファイルが転送されたことを確かめてください。
+`preserve_xattrs = true` のペアでは属性の欠落を見逃さないように失敗として扱います。それ以外のペアでは部分的成功として扱います。
+ログを確認し、必要なファイルと属性が転送されたことを確かめてください。
 
 ## 注意事項
 

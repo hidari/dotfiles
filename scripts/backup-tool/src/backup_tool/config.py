@@ -24,6 +24,7 @@ class BackupPair:
     excludes: tuple[str, ...] = ()
     prune_finder_metadata: bool = False
     minimum_free_space_gb: int | None = None
+    preserve_xattrs: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,9 +121,6 @@ def _parse_backup_pair(entry: Any, index: int) -> BackupPair:
         margin = _require_nonnegative_int(
             entry, "minimum_free_space_gb", prefix=f"backup_pairs[{index}]."
         )
-    prune = entry.get("prune_finder_metadata", False)
-    if not isinstance(prune, bool):
-        raise ConfigError(f"backup_pairs[{index}].prune_finder_metadata は真偽値で指定してください")
     excludes_raw = entry.get("excludes", [])
     if not isinstance(excludes_raw, list):
         raise ConfigError(f"backup_pairs[{index}].excludes は配列である必要があります")
@@ -134,9 +132,17 @@ def _parse_backup_pair(entry: Any, index: int) -> BackupPair:
         source=source,
         destination=destination,
         excludes=tuple(excludes_raw),
-        prune_finder_metadata=prune,
+        prune_finder_metadata=_pair_flag(entry, "prune_finder_metadata", index),
         minimum_free_space_gb=margin,
+        preserve_xattrs=_pair_flag(entry, "preserve_xattrs", index),
     )
+
+
+def _pair_flag(entry: dict[str, Any], key: str, index: int) -> bool:
+    value = entry.get(key, False)
+    if not isinstance(value, bool):
+        raise ConfigError(f"backup_pairs[{index}].{key} は真偽値で指定してください")
+    return value
 
 
 def _require_str(entry: dict[str, Any], key: str, index: int) -> str:

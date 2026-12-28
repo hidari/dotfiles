@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import logging
+import os
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -163,6 +165,79 @@ def test_pair_margin_only_affects_its_own_mirror(
 
     assert main(["--config", str(config), "--log-format=json"]) == expected_exit
     assert {d for d in ("dst", "other") if (tmp_path / d / "file").is_file()} == copied_to
+
+
+def _write_xattr(path: Path, value: bytes) -> None:
+    if sys.platform == "darwin":
+        subprocess.run(["xattr", "-wx", "com.apple.ResourceFork", value.hex(), path], check=True)
+    else:
+        os.setxattr(path, "user.backup_test", value)
+
+
+def _read_xattr(path: Path) -> bytes:
+    if sys.platform == "darwin":
+        data = subprocess.check_output(["xattr", "-px", "com.apple.ResourceFork", path])
+        return bytes.fromhex(data.decode("ascii"))
+    return os.getxattr(path, "user.backup_test")
+
+
+def test_syncs_attributes_only_for_enabled_pair_with_real_rsync(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    if sys.platform == "darwin":
+        # 非対話シェルで標準の openrsync が Homebrew 版よりも優先される場合。
+        monkeypatch.setenv("PATH", "/usr/bin", prepend=os.pathsep)
+    config = _write_config(tmp_path)
+    other = tmp_path / "other"
+    other.mkdir()
+    with config.open("a", encoding="utf-8") as stream:
+        stream.write(
+            "preserve_xattrs = true\n"
+            "[[backup_pairs]]\n"
+            'name = "default"\n'
+            f'source = "{tmp_path / "src"}"\n'
+            f'destination = "{other}"\n'
+        )
+    source = tmp_path / "src/photo"
+    source.write_bytes(b"image")
+    before, after = b"A" * 512, b"B" * 512
+    _write_xattr(source, before)
+    os.utime(source, (1_700_000_000, 1_700_000_000))
+    (tmp_path / "src/._ignored").write_bytes(b"excluded")
+    target = tmp_path / "dst/photo"
+    args = ["--config", str(config), "--log-format=json"]
+    assert main(args) == 0
+    assert _read_xattr(target) == before
+    assert not (tmp_path / "dst/._ignored").exists()
+    capsys.readouterr()
+
+    # 本体のサイズと更新時刻は変えずに、両ペアで属性だけが異なる状態を作る。
+    _write_xattr(other / "photo", b"C" * 512)
+    _write_xattr(source, after)
+    for path in (source, other / "photo"):
+        os.utime(path, ns=(target.stat().st_atime_ns, target.stat().st_mtime_ns))
+    inode = target.stat().st_ino
+    assert main([*args, "--dry-run"]) == 0
+    preview = capsys.readouterr().err
+    assert preview.count("拡張属性を同期") == 1
+    assert ".f........x photo" in preview
+    assert _read_xattr(target) == before
+    assert main(args) == 0
+    assert _read_xattr(target) == after
+    assert _read_xattr(other / "photo") == b"C" * 512
+    assert target.stat().st_ino == inode
+    assert target.read_bytes() == b"image"
+
+
+def test_failed_attribute_transfer_is_not_a_success(
+    tmp_path: Path, fake_command: FakeCommand, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = _write_config(tmp_path)
+    with config.open("a", encoding="utf-8") as stream:
+        stream.write("preserve_xattrs = true\n")
+    fake_command("rsync", "printf '%s\\n' 'rsync: setxattr failed' >&2\nexit 23")
+    assert main(["--config", str(config), "--log-format=json"]) == 3
+    assert "rsync: setxattr failed" in capsys.readouterr().err
 
 
 def _install_present(fake_command: FakeCommand, tmp_path: Path, *, missing: set[str]) -> Path:

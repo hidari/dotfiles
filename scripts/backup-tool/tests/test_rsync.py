@@ -6,6 +6,7 @@ run() は偽の rsync を PATH に置いて失敗の返し方を確かめる。
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,6 +27,26 @@ class TestBuildOptions:
     def test_metadata_is_protected_by_default(self) -> None:
         options = build_options(excludes=(".DS_Store", "._*"), dry_run=False)
         assert options[-2:] == ["--exclude=.DS_Store", "--exclude=._*"]
+        assert "--xattrs" not in options
+        assert not any(opt.startswith("--filter=-x ") for opt in options)
+
+    @pytest.mark.parametrize("dry_run", [False, True])
+    def test_xattrs_preserves_appledouble_exclusion(self, dry_run: bool) -> None:
+        options = build_options(excludes=("._*",), dry_run=dry_run, preserve_xattrs=True)
+        assert options.count("--xattrs") == 1
+        assert "--itemize-changes" in options
+        assert "--exclude=._*" in options
+        # x フィルターを付けると rsync 既定の名前空間保護が外れるので macOS に限定する。
+        filters = [opt for opt in options if opt.startswith("--filter=")]
+        if sys.platform == "darwin":
+            assert filters == [
+                "--filter=-x com.apple.provenance",
+                "--filter=-x com.apple.macl",
+            ]
+        else:
+            assert filters == []
+        assert "--delete-excluded" not in options
+        assert ("--dry-run" in options) is dry_run
 
     def test_only_finder_metadata_can_expire_with_a_directory(self) -> None:
         options = build_options(

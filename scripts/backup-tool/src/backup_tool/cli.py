@@ -172,12 +172,13 @@ def _log_configuration(config: Config, *, config_path: Path) -> None:
     logger.info("error_behavior: %s", config.error_behavior)
     for index, pair in enumerate(config.backup_pairs, start=1):
         logger.info(
-            "[%d] %s: %s -> %s%s%s",
+            "[%d] %s: %s -> %s%s%s%s",
             index,
             pair.name,
             pair.source,
             pair.destination,
             f" (excludes: {', '.join(pair.excludes)})" if pair.excludes else "",
+            " (拡張属性を同期)" if pair.preserve_xattrs else "",
             " (削除対象のフォルダ内では Finder の管理ファイルも削除)"
             if pair.prune_finder_metadata
             else "",
