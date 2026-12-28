@@ -106,6 +106,18 @@ class TestJsonFormatter:
 
 
 class TestConfigureLogging:
+    def test_dry_run_does_not_append_to_previous_run(self, tmp_path: Path) -> None:
+        logger = logging.Logger("test_backup_tool_repeated")
+        log_file = tmp_path / "previous.log"
+        configure_logging(logger=logger, log_file=log_file, log_format=LogFormat.TEXT)
+        logger.info("first run")
+        previous = log_file.read_bytes()
+        assert b"first run" in previous
+
+        configure_logging(logger=logger, log_file=None, log_format=LogFormat.JSON)
+        logger.info("preview")
+        assert log_file.read_bytes() == previous
+
     def test_attaches_file_handler(self, tmp_path: Path) -> None:
         log_file = tmp_path / "backup.log"
         logger = logging.getLogger("test_backup_tool_file")
