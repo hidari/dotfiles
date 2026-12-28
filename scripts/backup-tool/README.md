@@ -57,7 +57,7 @@ $EDITOR backup.toml
 
 | キー | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
-| `minimum_free_space_gb` | int | yes | 確保しておきたいマージン (GB) |
+| `minimum_free_space_gb` | int | yes | 容量チェックで使用する全ペア共通のマージン (GB) |
 | `log_retention_days` | int | yes | ログファイルの保持日数 |
 | `log_base_dir` | string | no | ログ出力先 (未指定時は設定ファイル隣の `.backup_logs/`) |
 | `error_behavior` | `"continue"` \| `"stop"` | no | ペアが失敗・中断したときの挙動 (デフォルト `continue`)。`stop` は最初に失敗・中断したペアで止め、残りのペアを実行しない。rsync code 23 は失敗に数えない |
@@ -66,6 +66,22 @@ $EDITOR backup.toml
 
 `backup_pairs` の各要素には `name` / `source` / `destination` を指定します。
 ペア固有の除外パターンは `excludes`、削除対象のフォルダに残る Finder の管理ファイルの扱いは `prune_finder_metadata` で設定できます。
+
+### 同容量のディスクをミラーする場合
+
+容量チェックでは、同期元の使用量にマージンを加えた値と、同期先の総容量を比較します。
+ペア内で `minimum_free_space_gb` を指定すると、そのペアだけ共通値を上書きできます。
+
+```toml
+[[backup_pairs]]
+name = "Mirror"
+source = "/Volumes/Primary"
+destination = "/Volumes/Secondary"
+minimum_free_space_gb = 0
+```
+
+この例では、同期元の使用量が同期先の総容量を超えると同期を中断します。
+容量チェックを通っても、同期先に残る除外ファイルや更新時の一時ファイルで空き容量が不足することがあります。
 
 ## 使い方
 
@@ -191,10 +207,9 @@ ls /Volumes/
 
 ### 総容量が不足しています
 
-バックアップ先の総容量がソースデータ + マージンに満たない場合に表示されます。
-
-1. `backup.toml` の `minimum_free_space_gb` を小さくする (最低 50 GB 程度を推奨)
-2. より大きなストレージに変更する
+ログの「必要容量」で、そのペアに適用されたマージンを確認してください。
+マージンの分だけ不足している場合は、[ペアごとの設定](#同容量のディスクをミラーする場合)を見直してください。
+同期元の使用量だけで同期先の総容量を超える場合は、より大きなストレージが必要です。
 
 ### Operation not permitted
 

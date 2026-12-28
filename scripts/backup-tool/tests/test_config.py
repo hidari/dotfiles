@@ -84,6 +84,24 @@ destination = "/Volumes/D"
 
 
 class TestValidation:
+    @pytest.mark.parametrize("invalid", ["-1", "false", "1.5", '"0"'])
+    def test_rejects_invalid_pair_margin(self, invalid: str) -> None:
+        toml = f"""
+minimum_free_space_gb = 100
+log_retention_days = 30
+[[backup_pairs]]
+name = "first"
+source = "/Volumes/A"
+destination = "/Volumes/B"
+[[backup_pairs]]
+name = "second"
+source = "/Volumes/C"
+destination = "/Volumes/D"
+minimum_free_space_gb = {invalid}
+"""
+        with pytest.raises(ConfigError, match=r"backup_pairs\[1\]\.minimum_free_space_gb"):
+            load_config(toml.encode())
+
     @pytest.mark.parametrize("invalid", ['"false"', "1"])
     def test_rejects_non_boolean_metadata_policy(self, invalid: str) -> None:
         toml = f"""

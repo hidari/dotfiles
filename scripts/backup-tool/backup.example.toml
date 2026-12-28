@@ -63,12 +63,14 @@ additional_excludes = []
 # source      : バックアップ元のボリュームまたはディレクトリ
 # destination : バックアップ先のボリュームまたはディレクトリ
 # excludes    : このペア固有の除外パターン (省略可)
+# minimum_free_space_gb : このペアのマージン (省略時は共通値を使用)
 #
 # 例:
 # [[backup_pairs]]
 # name = "メインSSD"
 # source = "/Volumes/Primary"
 # destination = "/Volumes/Secondary"
+# minimum_free_space_gb = 0  # 同容量のミラー用。データ自体の容量チェックは行う
 #
 # [[backup_pairs]]
 # name = "写真フォルダ"

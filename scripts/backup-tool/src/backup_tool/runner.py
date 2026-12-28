@@ -190,7 +190,11 @@ def _execute_pair(
     _verify_capacity(
         source=source,
         destination=destination,
-        minimum_free_space_gb=config.minimum_free_space_gb,
+        minimum_free_space_gb=(
+            pair.minimum_free_space_gb
+            if pair.minimum_free_space_gb is not None
+            else config.minimum_free_space_gb
+        ),
         pair_name=pair.name,
         logger=logger,
     )

@@ -27,7 +27,7 @@ from backup_tool.logging_setup import LogFormat
 from tests.conftest import count_lines, du_prints, install_rsync, rsync_calls_path
 
 if TYPE_CHECKING:
-    from tests.conftest import FakeCommand
+    from tests.conftest import FakeCommand, FakeDiskUsage
 
 _REQUIRED = ("du", "rsync")
 _MISSING_PREFIX = "エラー: 必要なコマンドが見つかりません: "
@@ -126,6 +126,43 @@ def _write_config(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     return config_path
+
+
+@pytest.mark.parametrize(
+    ("margin", "total_bytes", "copied_to", "expected_exit"),
+    [
+        pytest.param(0, 2**30, {"dst"}, 2, id="zero-fits-exactly"),
+        pytest.param(0, 2**30 - 1024, set(), 3, id="zero-still-checks-source"),
+        pytest.param(2, 2 * 2**30, {"other"}, 2, id="stricter-than-default"),
+        pytest.param(2, 3 * 2**30, {"dst", "other"}, 0, id="replaces-not-adds"),
+    ],
+)
+def test_pair_margin_only_affects_its_own_mirror(
+    tmp_path: Path,
+    fake_command: FakeCommand,
+    fake_disk_usage: FakeDiskUsage,
+    margin: int,
+    total_bytes: int,
+    copied_to: set[str],
+    expected_exit: int,
+) -> None:
+    # 同じ 1 GB のデータを、個別指定と共通設定の 2 か所へ同期する。
+    config = _write_config(tmp_path)
+    (tmp_path / "src/file").write_bytes(b"data")
+    (tmp_path / "other").mkdir()
+    with config.open("a", encoding="utf-8") as stream:
+        stream.write(
+            f"minimum_free_space_gb = {margin}\n"
+            "[[backup_pairs]]\n"
+            'name = "default"\n'
+            f'source = "{tmp_path / "src"}"\n'
+            f'destination = "{tmp_path / "other"}"\n'
+        )
+    fake_command("du", du_prints(1024 * 1024))
+    fake_disk_usage(total_bytes)
+
+    assert main(["--config", str(config), "--log-format=json"]) == expected_exit
+    assert {d for d in ("dst", "other") if (tmp_path / d / "file").is_file()} == copied_to
 
 
 def _install_present(fake_command: FakeCommand, tmp_path: Path, *, missing: set[str]) -> Path:

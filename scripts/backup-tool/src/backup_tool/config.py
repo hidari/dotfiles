@@ -23,6 +23,7 @@ class BackupPair:
     destination: str
     excludes: tuple[str, ...] = ()
     prune_finder_metadata: bool = False
+    minimum_free_space_gb: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,8 +43,8 @@ def load_config(data: bytes) -> Config:
     except tomllib.TOMLDecodeError as err:
         raise ConfigError(f"TOML の解析に失敗しました: {err}") from err
 
-    minimum_free_space_gb = _require_positive_int(raw, "minimum_free_space_gb")
-    log_retention_days = _require_positive_int(raw, "log_retention_days")
+    minimum_free_space_gb = _require_nonnegative_int(raw, "minimum_free_space_gb")
+    log_retention_days = _require_nonnegative_int(raw, "log_retention_days")
 
     log_base_dir = _optional_str(raw, "log_base_dir")
     error_behavior = _parse_error_behavior(raw.get("error_behavior", "continue"))
@@ -60,14 +61,15 @@ def load_config(data: bytes) -> Config:
     )
 
 
-def _require_positive_int(raw: dict[str, Any], key: str) -> int:
+def _require_nonnegative_int(raw: dict[str, Any], key: str, *, prefix: str = "") -> int:
+    field_name = f"{prefix}{key}"
     if key not in raw:
-        raise ConfigError(f"必須フィールド {key} が定義されていません")
+        raise ConfigError(f"必須フィールド {field_name} が定義されていません")
     value = raw[key]
     if not isinstance(value, int) or isinstance(value, bool):
-        raise ConfigError(f"{key} は整数である必要があります: 実際は {type(value).__name__}")
+        raise ConfigError(f"{field_name} は整数である必要があります: 実際は {type(value).__name__}")
     if value < 0:
-        raise ConfigError(f"{key} は 0 以上である必要があります: {value}")
+        raise ConfigError(f"{field_name} は 0 以上である必要があります: {value}")
     return value
 
 
@@ -113,6 +115,11 @@ def _parse_backup_pair(entry: Any, index: int) -> BackupPair:
     name = _require_str(entry, "name", index)
     source = _require_str(entry, "source", index)
     destination = _require_str(entry, "destination", index)
+    margin = None
+    if "minimum_free_space_gb" in entry:
+        margin = _require_nonnegative_int(
+            entry, "minimum_free_space_gb", prefix=f"backup_pairs[{index}]."
+        )
     prune = entry.get("prune_finder_metadata", False)
     if not isinstance(prune, bool):
         raise ConfigError(f"backup_pairs[{index}].prune_finder_metadata は真偽値で指定してください")
@@ -128,6 +135,7 @@ def _parse_backup_pair(entry: Any, index: int) -> BackupPair:
         destination=destination,
         excludes=tuple(excludes_raw),
         prune_finder_metadata=prune,
+        minimum_free_space_gb=margin,
     )
 
 
