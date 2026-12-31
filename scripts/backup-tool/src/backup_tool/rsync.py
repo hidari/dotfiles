@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from backup_tool.excludes import FINDER_METADATA
+from backup_tool.paths import source_directory_arg
 
 RSYNC_COMMAND = "rsync"
 _XATTRS = "--xattrs"
@@ -74,10 +75,12 @@ def run(
     on_output: Callable[[str], None],
 ) -> int:
     """標準出力と標準エラーを1行ずつ渡し、rsync の終了コードを返す。"""
-    source_arg = f"{str(source).rstrip('/')}/"
-    destination_arg = str(destination).rstrip("/")
-
-    argv = [_rsync_command(options), *options, source_arg, destination_arg]
+    argv = [
+        _rsync_command(options),
+        *options,
+        source_directory_arg(source),
+        str(destination.absolute()),
+    ]
 
     with subprocess.Popen(
         argv,

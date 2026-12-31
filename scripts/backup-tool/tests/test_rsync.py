@@ -68,6 +68,22 @@ class TestBuildOptions:
 
 
 class TestRun:
+    def test_relative_paths_are_local_even_with_a_leading_dash_or_colon(
+        self, fake_command: FakeCommand, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        fake_command("rsync", "printf '%s\\n' \"$@\"")
+        args: list[str] = []
+        result = run(
+            source=Path("-source"),
+            destination=Path("local:backup 1"),
+            options=["--dry-run"],
+            on_output=args.append,
+        )
+
+        assert result == 0
+        assert args == ["--dry-run", f"{Path.cwd()}/-source/", f"{Path.cwd()}/local:backup 1"]
+
     def test_propagates_nonzero_exit_code_with_stderr_lines(
         self, fake_command: FakeCommand, tmp_path: Path
     ) -> None:

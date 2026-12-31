@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from shutil import disk_usage
 
+from backup_tool.paths import source_directory_arg
+
 _GB_TO_KB = 1024 * 1024
 
 DU_COMMAND = "du"
@@ -43,12 +45,12 @@ def required_total_kb(*, source_size_kb: int, margin_gb: int) -> int:
 def measure_source_size_kb(path: Path) -> int | None:
     """du -sk でディレクトリ使用容量 (KB) を返す。取得できないか値が範囲外なら None。"""
     completed = subprocess.run(
-        [DU_COMMAND, "-sk", str(path)], capture_output=True, text=True, check=False
+        [DU_COMMAND, "-sk", source_directory_arg(path)], capture_output=True, check=False
     )
     if completed.returncode != 0:
         return None
-    # du -sk の出力: <KB>\t<path>
-    fields = completed.stdout.split()
+    # du -sk の出力は <KB>\t<path>。パスをデコードせず数値だけを読む。
+    fields = completed.stdout.split(maxsplit=1)
     if not fields:
         return None
     try:
