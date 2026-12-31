@@ -1,8 +1,4 @@
-"""ログ出力のセットアップとローテーション。
-
-text / json 2 系列のフォーマッタと、旧 backup.sh:319-339 の
-cleanup_old_logs 相当のロジックを提供する。
-"""
+"""ログ出力のセットアップとローテーション。"""
 
 from __future__ import annotations
 
@@ -57,14 +53,23 @@ def configure_logging(
     fmt = _coerce_format(log_format)
     logger.setLevel(logging.INFO)
     formatter = _build_formatter(fmt)
+    # 同じプロセスで再実行しても、前回のログに dry-run の結果を追記しない。
+    file_name = f"{logger.name}.file"
+    console_name = f"{logger.name}.console"
+    for handler in logger.handlers[:]:
+        if handler.name in (file_name, console_name):
+            logger.removeHandler(handler)
+            handler.close()
 
     if log_file is not None:
         log_file.parent.mkdir(parents=True, exist_ok=True)
         file_handler = logging.FileHandler(log_file, encoding="utf-8")
+        file_handler.name = file_name
         file_handler.setFormatter(formatter)
         logger.addHandler(file_handler)
 
     stream_handler = logging.StreamHandler()
+    stream_handler.name = console_name
     stream_handler.setFormatter(formatter)
     logger.addHandler(stream_handler)
 

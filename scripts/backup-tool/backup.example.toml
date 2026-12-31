@@ -19,7 +19,7 @@
 #
 # 推奨値:
 #   大量の写真・イラストを扱う場合    : 200
-#   一般的な用途 (デフォルト)         : 100
+#   一般的な用途 (設定例)             : 100
 #   小規模な変更のみの場合            : 50
 minimum_free_space_gb = 100
 
@@ -40,7 +40,7 @@ log_retention_days = 90
 # -----------------------------------------------------------------------------
 # "continue" : ペアが失敗・中断しても次のペアを処理する (デフォルト)
 # "stop"     : 最初に失敗・中断したペアで停止し、残りのペアは実行しない
-#              (rsync code 23 の部分的成功は失敗に数えない)
+#              (ファイルや属性が一部転送できなかった rsync code 23 も失敗)
 # error_behavior = "continue"
 
 # -----------------------------------------------------------------------------
@@ -63,12 +63,17 @@ additional_excludes = []
 # source      : バックアップ元のボリュームまたはディレクトリ
 # destination : バックアップ先のボリュームまたはディレクトリ
 # excludes    : このペア固有の除外パターン (省略可)
+# minimum_free_space_gb : このペアのマージン (省略時は共通値を使用)
+# preserve_xattrs : 拡張属性を同期する (省略時は false)
+# prune_finder_metadata : 削除対象のフォルダ内に限り Finder の管理ファイルも削除する (省略時は false)
 #
 # 例:
 # [[backup_pairs]]
 # name = "メインSSD"
 # source = "/Volumes/Primary"
 # destination = "/Volumes/Secondary"
+# minimum_free_space_gb = 0  # 同容量のミラー用。データ自体の容量チェックは行う
+# preserve_xattrs = true     # Finder タグやリソースフォークも同期する
 #
 # [[backup_pairs]]
 # name = "写真フォルダ"

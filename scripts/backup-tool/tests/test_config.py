@@ -61,6 +61,7 @@ destination = "/Volumes/B"
         assert config.additional_excludes == ()
         assert config.backup_pairs[0].excludes == ()
         assert config.backup_pairs[0].prune_finder_metadata is False
+        assert config.backup_pairs[0].preserve_xattrs is False
 
     def test_handles_multiple_backup_pairs(self) -> None:
         toml = b"""
@@ -71,21 +72,65 @@ log_retention_days = 90
 name = "pair1"
 source = "/Volumes/A"
 destination = "/Volumes/B"
+preserve_xattrs = true
 
 [[backup_pairs]]
 name = "pair2"
 source = "/Volumes/C"
 destination = "/Volumes/D"
+preserve_xattrs = false
 """
         config = load_config(toml)
         assert len(config.backup_pairs) == 2
         assert config.backup_pairs[0].name == "pair1"
         assert config.backup_pairs[1].name == "pair2"
+        assert config.backup_pairs[0].preserve_xattrs is True
+        assert config.backup_pairs[1].preserve_xattrs is False
 
 
 class TestValidation:
+    @pytest.mark.parametrize("per_pair", [False, True])
+    @pytest.mark.parametrize("invalid", ['"private"', '["cache", {path = "private"}]'])
+    def test_invalid_excludes_report_the_field_without_its_contents(
+        self, per_pair: bool, invalid: str
+    ) -> None:
+        toml = f"""
+minimum_free_space_gb = 0
+log_retention_days = 30
+{"" if per_pair else f"additional_excludes = {invalid}"}
+[[backup_pairs]]
+name = "photos"
+source = "/Volumes/A"
+destination = "/Volumes/B"
+{f"excludes = {invalid}" if per_pair else ""}
+"""
+        with pytest.raises(ConfigError) as exc:
+            load_config(toml.encode())
+        field = "backup_pairs[0].excludes" if per_pair else "additional_excludes"
+        assert str(exc.value).startswith(field + " ")
+        assert "private" not in str(exc.value)
+
+    @pytest.mark.parametrize("invalid", ["-1", "false", "1.5", '"0"'])
+    def test_rejects_invalid_pair_margin(self, invalid: str) -> None:
+        toml = f"""
+minimum_free_space_gb = 100
+log_retention_days = 30
+[[backup_pairs]]
+name = "first"
+source = "/Volumes/A"
+destination = "/Volumes/B"
+[[backup_pairs]]
+name = "second"
+source = "/Volumes/C"
+destination = "/Volumes/D"
+minimum_free_space_gb = {invalid}
+"""
+        with pytest.raises(ConfigError, match=r"backup_pairs\[1\]\.minimum_free_space_gb"):
+            load_config(toml.encode())
+
+    @pytest.mark.parametrize("key", ["prune_finder_metadata", "preserve_xattrs"])
     @pytest.mark.parametrize("invalid", ['"false"', "1"])
-    def test_rejects_non_boolean_metadata_policy(self, invalid: str) -> None:
+    def test_rejects_non_boolean_metadata_policy(self, key: str, invalid: str) -> None:
         toml = f"""
 minimum_free_space_gb = 0
 log_retention_days = 30
@@ -93,9 +138,9 @@ log_retention_days = 30
 name = "photos"
 source = "/Volumes/A"
 destination = "/Volumes/B"
-prune_finder_metadata = {invalid}
+{key} = {invalid}
 """
-        with pytest.raises(ConfigError, match="prune_finder_metadata"):
+        with pytest.raises(ConfigError, match=rf"backup_pairs\[0\]\.{key}"):
             load_config(toml.encode())
 
     def test_rejects_invalid_toml_syntax(self) -> None:

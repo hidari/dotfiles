@@ -19,6 +19,12 @@ _VOLUME_ROOT = re.compile(r"^/Volumes/[^/]+/?$")
 _VOLUME_PREFIX = re.compile(r"^(/Volumes/[^/]+)(?:/|$)")
 
 
+def source_directory_arg(path: Path) -> str:
+    """du と rsync が同じディレクトリの中身を扱うようにする。"""
+    # 絶対パスはオプションやリモート指定と区別できる。末尾の / でリンク先も測る。
+    return os.path.join(path.absolute(), "")
+
+
 def classify(path: str) -> PathKind:
     """パスを volume / directory / local のいずれかに分類する。"""
     if _VOLUME_ROOT.match(path):

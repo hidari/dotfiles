@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import logging
+import os
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -27,7 +29,7 @@ from backup_tool.logging_setup import LogFormat
 from tests.conftest import count_lines, du_prints, install_rsync, rsync_calls_path
 
 if TYPE_CHECKING:
-    from tests.conftest import FakeCommand
+    from tests.conftest import FakeCommand, FakeDiskUsage
 
 _REQUIRED = ("du", "rsync")
 _MISSING_PREFIX = "エラー: 必要なコマンドが見つかりません: "
@@ -126,6 +128,136 @@ def _write_config(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     return config_path
+
+
+@pytest.mark.parametrize(
+    ("margin", "total_bytes", "copied_to", "expected_exit"),
+    [
+        pytest.param(0, 2**30, {"dst"}, 2, id="zero-fits-exactly"),
+        pytest.param(0, 2**30 - 1024, set(), 3, id="zero-still-checks-source"),
+        pytest.param(2, 2 * 2**30, {"other"}, 2, id="stricter-than-default"),
+        pytest.param(2, 3 * 2**30, {"dst", "other"}, 0, id="replaces-not-adds"),
+    ],
+)
+def test_pair_margin_only_affects_its_own_mirror(
+    tmp_path: Path,
+    fake_command: FakeCommand,
+    fake_disk_usage: FakeDiskUsage,
+    margin: int,
+    total_bytes: int,
+    copied_to: set[str],
+    expected_exit: int,
+) -> None:
+    # 同じ 1 GB のデータを、個別指定と共通設定の 2 か所へ同期する。
+    config = _write_config(tmp_path)
+    (tmp_path / "src/file").write_bytes(b"data")
+    (tmp_path / "other").mkdir()
+    with config.open("a", encoding="utf-8") as stream:
+        stream.write(
+            f"minimum_free_space_gb = {margin}\n"
+            "[[backup_pairs]]\n"
+            'name = "default"\n'
+            f'source = "{tmp_path / "src"}"\n'
+            f'destination = "{tmp_path / "other"}"\n'
+        )
+    fake_command("du", du_prints(1024 * 1024))
+    fake_disk_usage(total_bytes)
+
+    assert main(["--config", str(config), "--log-format=json"]) == expected_exit
+    assert {d for d in ("dst", "other") if (tmp_path / d / "file").is_file()} == copied_to
+
+
+def _write_xattr(path: Path, value: bytes) -> None:
+    if sys.platform == "darwin":
+        subprocess.run(["xattr", "-wx", "com.apple.ResourceFork", value.hex(), path], check=True)
+    else:
+        os.setxattr(path, "user.backup_test", value)
+
+
+def _read_xattr(path: Path) -> bytes:
+    if sys.platform == "darwin":
+        data = subprocess.check_output(["xattr", "-px", "com.apple.ResourceFork", path])
+        return bytes.fromhex(data.decode("ascii"))
+    return os.getxattr(path, "user.backup_test")
+
+
+def test_syncs_attributes_only_for_enabled_pair_with_real_rsync(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    if sys.platform == "darwin":
+        # 標準の openrsync が先頭にあり、Homebrew のパスに末尾の / が付く場合。
+        monkeypatch.setenv("PATH", "/usr/bin:/bin:/opt/homebrew/bin/:/usr/local/bin/")
+    config = _write_config(tmp_path)
+    other = tmp_path / "other"
+    other.mkdir()
+    with config.open("a", encoding="utf-8") as stream:
+        stream.write(
+            "preserve_xattrs = true\n"
+            "[[backup_pairs]]\n"
+            'name = "default"\n'
+            f'source = "{tmp_path / "src"}"\n'
+            f'destination = "{other}"\n'
+        )
+    # exFAT で一時ファイル名が ._photo... になると属性の転送に失敗する。
+    photo = Path("shoot/_photo.raw")
+    source = tmp_path / "src" / photo
+    source.parent.mkdir()
+    source.write_bytes(b"image")
+    before, after = b"A" * 512, b"B" * 512
+    _write_xattr(source, before)
+    os.utime(source, (1_700_000_000, 1_700_000_000))
+    (tmp_path / "src/._ignored").write_bytes(b"excluded")
+    target = tmp_path / "dst" / photo
+    args = ["--config", str(config), "--log-format=json"]
+    assert main(args) == 0
+    assert target.read_bytes() == b"image"
+    assert _read_xattr(target) == before
+    assert not (tmp_path / "dst/._ignored").exists()
+    capsys.readouterr()
+
+    # 本体のサイズと更新時刻は変えずに、両ペアで属性だけが異なる状態を作る。
+    _write_xattr(other / photo, b"C" * 512)
+    _write_xattr(source, after)
+    for path in (source, other / photo):
+        os.utime(path, ns=(target.stat().st_atime_ns, target.stat().st_mtime_ns))
+    inode = target.stat().st_ino
+    assert main([*args, "--dry-run"]) == 0
+    preview = capsys.readouterr().err
+    assert preview.count("拡張属性を同期") == 1
+    assert ".f........x shoot/_photo.raw" in preview
+    assert _read_xattr(target) == before
+    assert main(args) == 0
+    assert _read_xattr(target) == after
+    assert _read_xattr(other / photo) == b"C" * 512
+    assert target.stat().st_ino == inode
+    assert target.read_bytes() == b"image"
+
+
+@pytest.mark.parametrize("preserve_xattrs", [False, True])
+def test_incomplete_transfer_fails_and_keeps_rsync_diagnostics(
+    tmp_path: Path,
+    fake_command: FakeCommand,
+    capsys: pytest.CaptureFixture[str],
+    preserve_xattrs: bool,
+) -> None:
+    config = _write_config(tmp_path)
+    if preserve_xattrs:
+        with config.open("a", encoding="utf-8") as stream:
+            stream.write("preserve_xattrs = true\n")
+    fake_command(
+        "rsync",
+        "printf '%s\\n' 'rsync: [sender] readdir(.Trashes-old) failed: Operation not permitted (1)'"
+        " 'IO error encountered -- skipping file deletion'"
+        " 'rsync error: some files/attrs were not transferred (see previous errors) (code 23)'"
+        " >&2\nexit 23",
+    )
+    assert main(["--config", str(config), "--log-format=json"]) == 3
+    (log,) = (tmp_path / ".backup_logs").glob("backup_*.log")
+    for output in (capsys.readouterr().err, log.read_text()):
+        assert "readdir(.Trashes-old) failed: Operation not permitted (1)" in output
+        assert "IO error encountered -- skipping file deletion" in output
+        assert "some files/attrs were not transferred" in output
+        assert "[local] 失敗 (rsync code 23)" in output
 
 
 def _install_present(fake_command: FakeCommand, tmp_path: Path, *, missing: set[str]) -> Path:

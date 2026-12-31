@@ -6,6 +6,7 @@ disk モジュールの disk_usage を差し替えて、取得できない形と
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -62,9 +63,25 @@ class TestCapacityReport:
 
 
 class TestMeasureSourceSizeKb:
-    def test_reads_size_from_du(self, fake_command: FakeCommand, tmp_path: Path) -> None:
-        # 偽の du の出力を読めることの対照。下の None は偽の du の出力から来ている
-        fake_command("du", "printf '%s\\t%s\\n' 2048 /Volumes/Source")
+    def test_measures_the_directory_behind_a_source_link(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        source = Path("-photos")
+        source.mkdir()
+        (source / "photo.raw").write_bytes(os.urandom(16 * 1024))
+        link = Path("current")
+        link.symlink_to(source, target_is_directory=True)
+
+        size = measure_source_size_kb(source.absolute())
+        assert size is not None and size >= 16
+        assert measure_source_size_kb(link) == size
+        assert measure_source_size_kb(source) == size
+
+    def test_reads_size_even_with_non_utf8_names(
+        self, fake_command: FakeCommand, tmp_path: Path
+    ) -> None:
+        fake_command("du", "printf '2048\\t/dir/\\377\\n'")
         assert measure_source_size_kb(tmp_path) == 2048
 
     def test_zero_from_du_is_a_valid_size(self, fake_command: FakeCommand, tmp_path: Path) -> None:

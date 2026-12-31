@@ -33,13 +33,12 @@ if TYPE_CHECKING:
     from tests.conftest import FakeCommand, FakeDiskUsage
 
 _LOGGER_NAME = "tests.runner"
-_SUMMARY_ROW = re.compile(r"^(成功|部分的成功|失敗|未実行):\s+(\d+) / (\d+)$")
+_SUMMARY_ROW = re.compile(r"^([^:]+):\s+(\d+) / (\d+)$")
 _STOP_MESSAGE = "error_behavior=stop のため処理を中断します"
 _GB_IN_KB = 1024 * 1024
 
-S, P, F, A, K = (
+S, F, A, K = (
     PairStatus.SUCCESS,
-    PairStatus.PARTIAL,
     PairStatus.FAILED,
     PairStatus.ABORTED,
     PairStatus.SKIPPED,
@@ -56,14 +55,11 @@ def _make_config(*, additional: tuple[str, ...] = ()) -> Config:
 
 
 class TestDetermineExitCode:
-    # 完了 (成功か部分的成功) の数だけで決まる: 全ペア完了で0、完了0件で3、それ以外は2
     @pytest.mark.parametrize(
         ("statuses", "expected"),
         [
             pytest.param([S, S], ExitCode.SUCCESS, id="all-success"),
-            pytest.param([P, P], ExitCode.SUCCESS, id="partial-success-counts-as-completed"),
             pytest.param([S, F], ExitCode.PARTIAL_FAILURE, id="success-and-failure"),
-            pytest.param([P, A, K], ExitCode.PARTIAL_FAILURE, id="partial-then-stop"),
             pytest.param([S, A, K], ExitCode.PARTIAL_FAILURE, id="success-then-stop"),
             pytest.param([A, K], ExitCode.TOTAL_FAILURE, id="stop-at-first-abort"),
             pytest.param([F, K], ExitCode.TOTAL_FAILURE, id="stop-at-first-failure"),
@@ -88,25 +84,8 @@ class TestBuildExcludes:
             excludes=("pair_specific",),
         )
         result = _build_excludes(config=config, pair=pair)
-        # DEFAULT_EXCLUDES (.DS_Store など) + additional + pair 固有
-        assert ".DS_Store" in result
-        assert "custom_a" in result
-        assert "pair_specific" in result
-
-    def test_preserves_order_default_additional_pair(self) -> None:
-        config = _make_config(additional=("custom",))
-        pair = BackupPair(
-            name="p",
-            source="/Volumes/A",
-            destination="/Volumes/B",
-            excludes=("pair_only",),
-        )
-        result = list(_build_excludes(config=config, pair=pair))
-        # custom は全デフォルト除外リストの後
-        custom_idx = result.index("custom")
-        ds_store_idx = result.index(".DS_Store")
-        pair_only_idx = result.index("pair_only")
-        assert ds_store_idx < custom_idx < pair_only_idx
+        assert ".DS_Store" in result[:-2]
+        assert result[-2:] == ("custom_a", "pair_specific")
 
 
 def _missing_pair(tmp_path: Path, name: str) -> BackupPair:
@@ -181,7 +160,7 @@ PairFactory = Callable[[Path, str], BackupPair]
 
 
 class TestRunPairs:
-    # 中断は _missing_pair がパス検証で起こし、失敗と部分的成功は rsync の終了コードで起こす。
+    # 中断は _missing_pair がパス検証で起こし、失敗は rsync の終了コードで起こす。
     # rsync の呼び出し回数は、手前で落ちずに rsync の分岐まで届いた独立の証拠
     @pytest.mark.parametrize(
         ("error_behavior", "make_pair", "rsync_exit", "expected", "rsync_count", "stops"),
@@ -190,9 +169,8 @@ class TestRunPairs:
             pytest.param("stop", _missing_pair, 0, [A, K], 0, True, id="stop-abort"),
             pytest.param("continue", _existing_pair, 1, [F, F], 2, False, id="continue-rsync-fail"),
             pytest.param("stop", _existing_pair, 1, [F, K], 1, True, id="stop-rsync-fail"),
-            pytest.param("continue", _existing_pair, 23, [P, P], 2, False, id="continue-code-23"),
-            # code 23 は失敗に数えないので stop でも止まらない
-            pytest.param("stop", _existing_pair, 23, [P, P], 2, False, id="stop-code-23"),
+            pytest.param("continue", _existing_pair, 23, [F, F], 2, False, id="continue-code-23"),
+            pytest.param("stop", _existing_pair, 23, [F, K], 1, True, id="stop-code-23"),
         ],
     )
     def test_two_pairs(
@@ -250,7 +228,6 @@ class TestRunBackup:
 
         assert _summary_rows(caplog_info) == {
             "成功": (0, 3),
-            "部分的成功": (0, 3),
             "失敗": (1, 3),
             "未実行": (2, 3),
         }
@@ -261,11 +238,10 @@ class TestLogSummary:
     def test_rows_add_up_to_total_with_abort_counted_as_failure(
         self, caplog_info: pytest.LogCaptureFixture
     ) -> None:
-        _log_summary(logging.getLogger(_LOGGER_NAME), [S, P, F, A, K, K])
+        _log_summary(logging.getLogger(_LOGGER_NAME), [S, F, A, K, K])
 
         rows = _summary_rows(caplog_info)
-        assert rows == {"成功": (1, 6), "部分的成功": (1, 6), "失敗": (2, 6), "未実行": (2, 6)}
-        assert sum(count for count, _ in rows.values()) == 6
+        assert rows == {"成功": (1, 5), "失敗": (2, 5), "未実行": (2, 5)}
 
 
 class TestCapacityCheck:

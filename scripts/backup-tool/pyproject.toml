@@ -18,6 +18,16 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/backup_tool"]
 
+[tool.hatch.build.targets.sdist]
+# 個人用の設定やバックアップログをソース配布物に含めない。
+include = [
+    "/backup",
+    "/backup.example.toml",
+    "/src/backup_tool/*.py",
+    "/tests/*.py",
+    "/uv.lock",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",
