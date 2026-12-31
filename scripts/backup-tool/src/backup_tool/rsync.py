@@ -1,44 +1,18 @@
-"""rsync 起動・オプション構築・出力フィルタリング。
-
-純粋関数 (build_options / is_suppressible_error / summarize_filtered_errors) と
-副作用境界 (run) を明示的に分けている。
-"""
+"""rsync のオプション構築と実行。"""
 
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from backup_tool.excludes import FINDER_METADATA
 
 RSYNC_COMMAND = "rsync"
 _XATTRS = "--xattrs"
-
-# macOS が保護しているシステムディレクトリへのアクセス/削除エラーを抑制する。
-_SUPPRESSIBLE_PATTERN = re.compile(
-    r"\.(Trashes|Spotlight-V100|fseventsd|TemporaryItems).*failed: Operation not permitted"
-    r"|IO error encountered -- skipping file deletion"
-    r"|rsync error:.*some files/attrs were not transferred.*code 23"
-)
-
-_TRACKED_DIRS: tuple[str, ...] = (
-    ".Trashes",
-    ".Spotlight-V100",
-    ".fseventsd",
-    ".TemporaryItems",
-)
-
-
-@dataclass(frozen=True, slots=True)
-class RsyncResult:
-    exit_code: int
-    filtered_errors: tuple[str, ...]
 
 
 def build_options(
@@ -78,23 +52,6 @@ def build_options(
     return options
 
 
-def is_suppressible_error(line: str) -> bool:
-    """行が「抑制して良い既知の無害エラー」にマッチするかを判定する。"""
-    if not line:
-        return False
-    return _SUPPRESSIBLE_PATTERN.search(line) is not None
-
-
-def summarize_filtered_errors(lines: Iterable[str]) -> dict[str, int]:
-    """抑制したエラーをディレクトリ単位でカウントして返す。"""
-    counts: dict[str, int] = {}
-    for line in lines:
-        for directory in _TRACKED_DIRS:
-            if directory in line:
-                counts[directory] = counts.get(directory, 0) + 1
-    return counts
-
-
 def _rsync_command(options: Sequence[str]) -> str:
     # 標準の openrsync は --xattrs 非対応。PATH 内の Homebrew 版を優先する。
     if sys.platform != "darwin" or _XATTRS not in options:
@@ -115,18 +72,13 @@ def run(
     destination: Path,
     options: Sequence[str],
     on_output: Callable[[str], None],
-) -> RsyncResult:
-    """rsync をサブプロセスで起動し、1 行ごとに on_output に渡す。
-
-    抑制対象の行は画面には出さず、RsyncResult.filtered_errors に蓄積する。
-    それ以外の行は on_output で上位レイヤーに渡し、標準出力/ログに流す。
-    """
+) -> int:
+    """標準出力と標準エラーを1行ずつ渡し、rsync の終了コードを返す。"""
     source_arg = f"{str(source).rstrip('/')}/"
     destination_arg = str(destination).rstrip("/")
 
     argv = [_rsync_command(options), *options, source_arg, destination_arg]
 
-    filtered: list[str] = []
     with subprocess.Popen(
         argv,
         stdout=subprocess.PIPE,
@@ -139,12 +91,5 @@ def run(
     ) as process:
         assert process.stdout is not None
         for raw_line in process.stdout:
-            line = raw_line.rstrip("\n")
-            if is_suppressible_error(line):
-                filtered.append(line)
-            else:
-                on_output(line)
-        process.wait()
-        exit_code = process.returncode
-
-    return RsyncResult(exit_code=exit_code, filtered_errors=tuple(filtered))
+            on_output(raw_line.rstrip("\n"))
+        return process.wait()

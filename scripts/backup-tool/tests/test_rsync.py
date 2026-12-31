@@ -1,8 +1,4 @@
-"""rsync モジュールのテスト。
-
-build_options / is_suppressible_error / summarize_filtered_errors を検証し、
-run() は偽の rsync を PATH に置いて失敗の返し方を確かめる。
-"""
+"""rsync のオプションと外部コマンドの出力・終了コードの扱いを検証する。"""
 
 from __future__ import annotations
 
@@ -12,12 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from backup_tool.rsync import (
-    build_options,
-    is_suppressible_error,
-    run,
-    summarize_filtered_errors,
-)
+from backup_tool.rsync import build_options, run
 
 if TYPE_CHECKING:
     from tests.conftest import FakeCommand
@@ -76,58 +67,6 @@ class TestBuildOptions:
         ]
 
 
-class TestIsSuppressibleError:
-    def test_suppresses_trashes_operation_not_permitted(self) -> None:
-        line = (
-            'rsync: [sender] readdir("/Volumes/Src/.Trashes") failed: Operation not permitted (1)'
-        )
-        assert is_suppressible_error(line) is True
-
-    def test_suppresses_spotlight_operation_not_permitted(self) -> None:
-        line = "delete_file: rmdir(.Spotlight-V100) failed: Operation not permitted (1)"
-        assert is_suppressible_error(line) is True
-
-    def test_suppresses_fseventsd(self) -> None:
-        line = "delete_file: unlink(.fseventsd/no_log) failed: Operation not permitted (1)"
-        assert is_suppressible_error(line) is True
-
-    def test_suppresses_temporary_items(self) -> None:
-        line = 'rsync: readdir("/.TemporaryItems") failed: Operation not permitted (1)'
-        assert is_suppressible_error(line) is True
-
-    def test_suppresses_io_error_skipping_deletion(self) -> None:
-        assert is_suppressible_error("IO error encountered -- skipping file deletion") is True
-
-    def test_suppresses_code_23(self) -> None:
-        line = "rsync error: some files/attrs were not transferred (see previous errors) (code 23)"
-        assert is_suppressible_error(line) is True
-
-    def test_does_not_suppress_regular_error(self) -> None:
-        assert is_suppressible_error("rsync: connection unexpectedly closed") is False
-
-    def test_does_not_suppress_empty_line(self) -> None:
-        assert is_suppressible_error("") is False
-
-
-class TestSummarizeFilteredErrors:
-    def test_counts_each_pattern(self) -> None:
-        lines = [
-            'rsync: readdir("/Volumes/X/.Trashes") failed: Operation not permitted',
-            "delete_file: rmdir(.Spotlight-V100) failed: Operation not permitted",
-            "delete_file: unlink(.Spotlight-V100/foo) failed: Operation not permitted",
-            "delete_file: unlink(.fseventsd/bar) failed: Operation not permitted",
-        ]
-        summary = summarize_filtered_errors(lines)
-        assert summary == {
-            ".Trashes": 1,
-            ".Spotlight-V100": 2,
-            ".fseventsd": 1,
-        }
-
-    def test_returns_empty_dict_when_no_matches(self) -> None:
-        assert summarize_filtered_errors([]) == {}
-
-
 class TestRun:
     def test_propagates_nonzero_exit_code_with_stderr_lines(
         self, fake_command: FakeCommand, tmp_path: Path
@@ -148,8 +87,7 @@ class TestRun:
             on_output=lines.append,
         )
 
-        assert result.exit_code == 12
-        assert result.filtered_errors == ()
+        assert result == 12
         assert lines == [
             "sending incremental file list",
             "rsync: connection unexpectedly closed",
@@ -172,7 +110,7 @@ class TestRun:
             on_output=lines.append,
         )
 
-        assert result.exit_code == 0
+        assert result == 0
         assert lines == ["bad \ufffd name", "next line"]
 
     @pytest.mark.usefixtures("empty_path")

@@ -233,15 +233,31 @@ def test_syncs_attributes_only_for_enabled_pair_with_real_rsync(
     assert target.read_bytes() == b"image"
 
 
-def test_failed_attribute_transfer_is_not_a_success(
-    tmp_path: Path, fake_command: FakeCommand, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("preserve_xattrs", [False, True])
+def test_incomplete_transfer_fails_and_keeps_rsync_diagnostics(
+    tmp_path: Path,
+    fake_command: FakeCommand,
+    capsys: pytest.CaptureFixture[str],
+    preserve_xattrs: bool,
 ) -> None:
     config = _write_config(tmp_path)
-    with config.open("a", encoding="utf-8") as stream:
-        stream.write("preserve_xattrs = true\n")
-    fake_command("rsync", "printf '%s\\n' 'rsync: setxattr failed' >&2\nexit 23")
+    if preserve_xattrs:
+        with config.open("a", encoding="utf-8") as stream:
+            stream.write("preserve_xattrs = true\n")
+    fake_command(
+        "rsync",
+        "printf '%s\\n' 'rsync: [sender] readdir(.Trashes-old) failed: Operation not permitted (1)'"
+        " 'IO error encountered -- skipping file deletion'"
+        " 'rsync error: some files/attrs were not transferred (see previous errors) (code 23)'"
+        " >&2\nexit 23",
+    )
     assert main(["--config", str(config), "--log-format=json"]) == 3
-    assert "rsync: setxattr failed" in capsys.readouterr().err
+    (log,) = (tmp_path / ".backup_logs").glob("backup_*.log")
+    for output in (capsys.readouterr().err, log.read_text()):
+        assert "readdir(.Trashes-old) failed: Operation not permitted (1)" in output
+        assert "IO error encountered -- skipping file deletion" in output
+        assert "some files/attrs were not transferred" in output
+        assert "[local] 失敗 (rsync code 23)" in output
 
 
 def _install_present(fake_command: FakeCommand, tmp_path: Path, *, missing: set[str]) -> Path:

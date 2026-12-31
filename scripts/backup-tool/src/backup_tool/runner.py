@@ -30,7 +30,7 @@ from backup_tool.paths import (
     extract_volume_path,
     is_mounted,
 )
-from backup_tool.rsync import RsyncResult, build_options, summarize_filtered_errors
+from backup_tool.rsync import build_options
 from backup_tool.rsync import run as rsync_run
 
 PathMode = Literal["read", "write"]
@@ -49,14 +49,11 @@ class BackupAbortedError(RuntimeError):
 
 class PairStatus(Enum):
     SUCCESS = auto()
-    PARTIAL = auto()
     FAILED = auto()
     ABORTED = auto()
     SKIPPED = auto()
 
 
-# 完了 = 成功か部分的成功。終了コードはこの集合に入るペアの数で決まる
-_COMPLETED = frozenset({PairStatus.SUCCESS, PairStatus.PARTIAL})
 # error_behavior=stop で残りのペアを止める状態
 _STOPS_RUN = frozenset({PairStatus.FAILED, PairStatus.ABORTED})
 
@@ -65,7 +62,6 @@ _STOPS_RUN = frozenset({PairStatus.FAILED, PairStatus.ABORTED})
 class PairOutcome:
     name: str
     status: PairStatus
-    filtered_errors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -96,9 +92,6 @@ def run_backup(
     outcomes = _run_pairs(plan, dry_run=dry_run, logger=logger)
     statuses = [outcome.status for outcome in outcomes]
     _log_summary(logger, statuses)
-    _log_filtered_errors(
-        logger, [error for outcome in outcomes for error in outcome.filtered_errors]
-    )
     return _determine_exit_code(statuses)
 
 
@@ -135,20 +128,15 @@ def _run_pair(
     logger.info("destination: %s", pair.destination)
 
     try:
-        result = _execute_pair(plan, pair, dry_run=dry_run, logger=logger)
+        exit_code = _execute_pair(plan, pair, dry_run=dry_run, logger=logger)
     except BackupAbortedError as err:
         logger.error("[%s] %s", pair.name, err)
         return PairOutcome(name=pair.name, status=PairStatus.ABORTED)
 
-    if result.exit_code == 0:
-        status = PairStatus.SUCCESS
-    elif result.exit_code == 23 and not pair.preserve_xattrs:
-        logger.warning("[%s] 部分的成功 (rsync code 23)", pair.name)
-        status = PairStatus.PARTIAL
-    else:
-        logger.error("[%s] 失敗 (rsync code %d)", pair.name, result.exit_code)
-        status = PairStatus.FAILED
-    return PairOutcome(name=pair.name, status=status, filtered_errors=result.filtered_errors)
+    if exit_code != 0:
+        logger.error("[%s] 失敗 (rsync code %d)", pair.name, exit_code)
+        return PairOutcome(name=pair.name, status=PairStatus.FAILED)
+    return PairOutcome(name=pair.name, status=PairStatus.SUCCESS)
 
 
 def _verify_disjoint(destination: Path, protected: Path) -> None:
@@ -180,7 +168,7 @@ def _execute_pair(
     *,
     dry_run: bool,
     logger: logging.Logger,
-) -> RsyncResult:
+) -> int:
     config = plan.config
     source = Path(pair.source)
     destination = Path(pair.destination)
@@ -289,7 +277,6 @@ def _log_summary(logger: logging.Logger, statuses: Sequence[PairStatus]) -> None
     # 中断は失敗の行にまとめ、各行の合計が total になるようにする
     rows = (
         ("成功:        ", (PairStatus.SUCCESS,)),
-        ("部分的成功:  ", (PairStatus.PARTIAL,)),
         ("失敗:        ", (PairStatus.FAILED, PairStatus.ABORTED)),
         ("未実行:      ", (PairStatus.SKIPPED,)),
     )
@@ -299,23 +286,10 @@ def _log_summary(logger: logging.Logger, statuses: Sequence[PairStatus]) -> None
         logger.info("%s %d / %d", label, count, total)
 
 
-def _log_filtered_errors(logger: logging.Logger, filtered: Sequence[str]) -> None:
-    if not filtered:
-        return
-    summary = summarize_filtered_errors(filtered)
-    if not summary:
-        return
-    logger.info("---------- 抑制されたシステムエラーのサマリー ----------")
-    for directory, count in summary.items():
-        logger.info(" %s: %d 件", directory, count)
-    logger.info("これらは macOS 保護ディレクトリの既知エラーで、データには影響しません")
-
-
 def _determine_exit_code(statuses: Sequence[PairStatus]) -> ExitCode:
-    # 完了が無い判定を先に置き、空の列や未実行だけの列を成功に倒さない
-    completed = sum(1 for status in statuses if status in _COMPLETED)
-    if completed == 0:
+    succeeded = statuses.count(PairStatus.SUCCESS)
+    if succeeded == 0:
         return ExitCode.TOTAL_FAILURE
-    if completed == len(statuses):
+    if succeeded == len(statuses):
         return ExitCode.SUCCESS
     return ExitCode.PARTIAL_FAILURE
