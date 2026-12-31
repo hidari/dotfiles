@@ -62,6 +62,9 @@ def build_options(
         # ファイル本体を転送しない属性だけの変更も dry-run で確認できるようにする。
         options.extend((_XATTRS, "--itemize-changes"))
         if sys.platform == "darwin":
+            # 一時ファイルを同期先直下に置くと rsync は先頭にドットを足さない。
+            # exFAT でも _photo などの一時名が AppleDouble (._*) と衝突しなくなる。
+            options.append("--temp-dir=.")
             # 来歴とアプリのアクセス許可は各 Mac に管理を任せる。
             options.extend(("--filter=-x com.apple.provenance", "--filter=-x com.apple.macl"))
     for pattern in excludes:

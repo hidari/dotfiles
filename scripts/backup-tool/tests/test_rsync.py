@@ -24,21 +24,34 @@ if TYPE_CHECKING:
 
 
 class TestBuildOptions:
-    def test_metadata_is_protected_by_default(self) -> None:
-        options = build_options(excludes=(".DS_Store", "._*"), dry_run=False)
-        assert options[-2:] == ["--exclude=.DS_Store", "--exclude=._*"]
-        assert "--xattrs" not in options
-        assert not any(opt.startswith("--filter=-x ") for opt in options)
+    def test_default_mirror_protects_excludes_in_order(self) -> None:
+        options = build_options(excludes=(".DS_Store", "._*", "cache/"), dry_run=False)
+        assert options == [
+            "-avh",
+            "--delete-before",
+            "--progress",
+            "--stats",
+            "--exclude=.DS_Store",
+            "--exclude=._*",
+            "--exclude=cache/",
+        ]
 
+    @pytest.mark.parametrize("platform", ["darwin", "linux"])
     @pytest.mark.parametrize("dry_run", [False, True])
-    def test_xattrs_preserves_appledouble_exclusion(self, dry_run: bool) -> None:
+    def test_xattrs_preserves_appledouble_exclusion(
+        self, monkeypatch: pytest.MonkeyPatch, platform: str, dry_run: bool
+    ) -> None:
+        monkeypatch.setattr(sys, "platform", platform)
         options = build_options(excludes=("._*",), dry_run=dry_run, preserve_xattrs=True)
         assert options.count("--xattrs") == 1
         assert "--itemize-changes" in options
         assert "--exclude=._*" in options
+        # macOS では _ で始まるファイルの一時名が AppleDouble の ._* と衝突する。
+        temp_dirs = [opt for opt in options if opt.startswith("--temp-dir=")]
+        assert temp_dirs == (["--temp-dir=."] if platform == "darwin" else [])
         # x フィルターを付けると rsync 既定の名前空間保護が外れるので macOS に限定する。
         filters = [opt for opt in options if opt.startswith("--filter=")]
-        if sys.platform == "darwin":
+        if platform == "darwin":
             assert filters == [
                 "--filter=-x com.apple.provenance",
                 "--filter=-x com.apple.macl",
@@ -61,32 +74,6 @@ class TestBuildOptions:
             "--exclude=keep",
             "--dry-run",
         ]
-
-    def test_core_flags(self) -> None:
-        options = build_options(excludes=(), dry_run=False)
-        assert "-avh" in options
-        assert "--delete-before" in options
-        assert "--progress" in options
-        assert "--stats" in options
-        assert "--dry-run" not in options
-
-    def test_does_not_include_delete_excluded(self) -> None:
-        options = build_options(excludes=(".DS_Store",), dry_run=False)
-        assert "--delete-excluded" not in options
-
-    def test_dry_run_appends_flag(self) -> None:
-        options = build_options(excludes=(), dry_run=True)
-        assert "--dry-run" in options
-
-    def test_expands_exclude_patterns(self) -> None:
-        options = build_options(excludes=(".DS_Store", "node_modules"), dry_run=False)
-        assert "--exclude=.DS_Store" in options
-        assert "--exclude=node_modules" in options
-
-    def test_preserves_exclude_order(self) -> None:
-        options = build_options(excludes=("a", "b", "c"), dry_run=False)
-        exclude_positions = [options.index(f"--exclude={x}") for x in ("a", "b", "c")]
-        assert exclude_positions == sorted(exclude_positions)
 
 
 class TestIsSuppressibleError:

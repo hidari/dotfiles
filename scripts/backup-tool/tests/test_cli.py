@@ -198,33 +198,37 @@ def test_syncs_attributes_only_for_enabled_pair_with_real_rsync(
             f'source = "{tmp_path / "src"}"\n'
             f'destination = "{other}"\n'
         )
-    source = tmp_path / "src/photo"
+    # exFAT で一時ファイル名が ._photo... になると属性の転送に失敗する。
+    photo = Path("shoot/_photo.raw")
+    source = tmp_path / "src" / photo
+    source.parent.mkdir()
     source.write_bytes(b"image")
     before, after = b"A" * 512, b"B" * 512
     _write_xattr(source, before)
     os.utime(source, (1_700_000_000, 1_700_000_000))
     (tmp_path / "src/._ignored").write_bytes(b"excluded")
-    target = tmp_path / "dst/photo"
+    target = tmp_path / "dst" / photo
     args = ["--config", str(config), "--log-format=json"]
     assert main(args) == 0
+    assert target.read_bytes() == b"image"
     assert _read_xattr(target) == before
     assert not (tmp_path / "dst/._ignored").exists()
     capsys.readouterr()
 
     # 本体のサイズと更新時刻は変えずに、両ペアで属性だけが異なる状態を作る。
-    _write_xattr(other / "photo", b"C" * 512)
+    _write_xattr(other / photo, b"C" * 512)
     _write_xattr(source, after)
-    for path in (source, other / "photo"):
+    for path in (source, other / photo):
         os.utime(path, ns=(target.stat().st_atime_ns, target.stat().st_mtime_ns))
     inode = target.stat().st_ino
     assert main([*args, "--dry-run"]) == 0
     preview = capsys.readouterr().err
     assert preview.count("拡張属性を同期") == 1
-    assert ".f........x photo" in preview
+    assert ".f........x shoot/_photo.raw" in preview
     assert _read_xattr(target) == before
     assert main(args) == 0
     assert _read_xattr(target) == after
-    assert _read_xattr(other / "photo") == b"C" * 512
+    assert _read_xattr(other / photo) == b"C" * 512
     assert target.stat().st_ino == inode
     assert target.read_bytes() == b"image"
 
