@@ -90,7 +90,7 @@ preserve_xattrs = false
 
 class TestValidation:
     @pytest.mark.parametrize("per_pair", [False, True])
-    @pytest.mark.parametrize("invalid", ['"cache"', '["cache", {path = "private"}]'])
+    @pytest.mark.parametrize("invalid", ['"private"', '["cache", {path = "private"}]'])
     def test_invalid_excludes_report_the_field_without_its_contents(
         self, per_pair: bool, invalid: str
     ) -> None:
