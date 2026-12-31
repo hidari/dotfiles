@@ -217,9 +217,7 @@ def _verify_path(path: Path, *, role: str, mode: PathMode) -> None:
         volume = extract_volume_path(str(path))
         if volume is None or not is_mounted(volume):
             raise BackupAbortedError(f"{role}の親ボリュームがマウントされていません: {path}")
-        if not path.is_dir():
-            raise BackupAbortedError(f"{role}のディレクトリが存在しません: {path}")
-    elif not path.is_dir():
+    if kind != "volume" and not path.is_dir():
         raise BackupAbortedError(f"{role}のディレクトリが存在しません: {path}")
 
     if mode == "read" and not ensure_readable(path):

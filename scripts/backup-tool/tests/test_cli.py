@@ -185,8 +185,8 @@ def test_syncs_attributes_only_for_enabled_pair_with_real_rsync(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     if sys.platform == "darwin":
-        # 非対話シェルで標準の openrsync が Homebrew 版よりも優先される場合。
-        monkeypatch.setenv("PATH", "/usr/bin", prepend=os.pathsep)
+        # 標準の openrsync が先頭にあり、Homebrew のパスに末尾の / が付く場合。
+        monkeypatch.setenv("PATH", "/usr/bin:/bin:/opt/homebrew/bin/:/usr/local/bin/")
     config = _write_config(tmp_path)
     other = tmp_path / "other"
     other.mkdir()

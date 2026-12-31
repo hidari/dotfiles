@@ -89,6 +89,27 @@ preserve_xattrs = false
 
 
 class TestValidation:
+    @pytest.mark.parametrize("per_pair", [False, True])
+    @pytest.mark.parametrize("invalid", ['"cache"', '["cache", {path = "private"}]'])
+    def test_invalid_excludes_report_the_field_without_its_contents(
+        self, per_pair: bool, invalid: str
+    ) -> None:
+        toml = f"""
+minimum_free_space_gb = 0
+log_retention_days = 30
+{"" if per_pair else f"additional_excludes = {invalid}"}
+[[backup_pairs]]
+name = "photos"
+source = "/Volumes/A"
+destination = "/Volumes/B"
+{f"excludes = {invalid}" if per_pair else ""}
+"""
+        with pytest.raises(ConfigError) as exc:
+            load_config(toml.encode())
+        field = "backup_pairs[0].excludes" if per_pair else "additional_excludes"
+        assert str(exc.value).startswith(field + " ")
+        assert "private" not in str(exc.value)
+
     @pytest.mark.parametrize("invalid", ["-1", "false", "1.5", '"0"'])
     def test_rejects_invalid_pair_margin(self, invalid: str) -> None:
         toml = f"""

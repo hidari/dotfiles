@@ -55,7 +55,6 @@ def _make_config(*, additional: tuple[str, ...] = ()) -> Config:
 
 
 class TestDetermineExitCode:
-    # 全ペア成功で0、成功0件で3、それ以外は2
     @pytest.mark.parametrize(
         ("statuses", "expected"),
         [

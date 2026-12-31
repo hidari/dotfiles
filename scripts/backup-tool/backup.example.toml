@@ -19,7 +19,7 @@
 #
 # 推奨値:
 #   大量の写真・イラストを扱う場合    : 200
-#   一般的な用途 (デフォルト)         : 100
+#   一般的な用途 (設定例)             : 100
 #   小規模な変更のみの場合            : 50
 minimum_free_space_gb = 100
 
@@ -65,6 +65,7 @@ additional_excludes = []
 # excludes    : このペア固有の除外パターン (省略可)
 # minimum_free_space_gb : このペアのマージン (省略時は共通値を使用)
 # preserve_xattrs : 拡張属性を同期する (省略時は false)
+# prune_finder_metadata : 削除対象のフォルダ内に限り Finder の管理ファイルも削除する (省略時は false)
 #
 # 例:
 # [[backup_pairs]]

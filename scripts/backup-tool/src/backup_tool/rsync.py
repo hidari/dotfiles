@@ -57,10 +57,11 @@ def _rsync_command(options: Sequence[str]) -> str:
     # 標準の openrsync は --xattrs 非対応。PATH 内の Homebrew 版を優先する。
     if sys.platform != "darwin" or _XATTRS not in options:
         return RSYNC_COMMAND
-    if shutil.which(RSYNC_COMMAND) != "/usr/bin/rsync":
+    first = shutil.which(RSYNC_COMMAND)
+    if not first or Path(first) != Path("/usr/bin/rsync"):
         return RSYNC_COMMAND
     for directory in os.get_exec_path():
-        if directory in {"/opt/homebrew/bin", "/usr/local/bin"}:
+        if Path(directory) in (Path("/opt/homebrew/bin"), Path("/usr/local/bin")):
             executable = shutil.which(RSYNC_COMMAND, path=directory)
             if executable:
                 return executable

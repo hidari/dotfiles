@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal, cast
 
 ErrorBehavior = Literal["continue", "stop"]
@@ -34,7 +34,7 @@ class Config:
     backup_pairs: tuple[BackupPair, ...]
     log_base_dir: str | None = None
     error_behavior: ErrorBehavior = "continue"
-    additional_excludes: tuple[str, ...] = field(default_factory=tuple)
+    additional_excludes: tuple[str, ...] = ()
 
 
 def load_config(data: bytes) -> Config:
@@ -91,13 +91,13 @@ def _parse_error_behavior(value: Any) -> ErrorBehavior:
     return cast(ErrorBehavior, value)
 
 
-def _parse_string_list(raw: dict[str, Any], key: str) -> tuple[str, ...]:
+def _parse_string_list(raw: dict[str, Any], key: str, *, prefix: str = "") -> tuple[str, ...]:
     value = raw.get(key, [])
     if not isinstance(value, list):
-        raise ConfigError(f"{key} は配列である必要があります")
+        raise ConfigError(f"{prefix}{key} は配列である必要があります")
     for item in value:
         if not isinstance(item, str):
-            raise ConfigError(f"{key} の要素は文字列である必要があります: {item!r}")
+            raise ConfigError(f"{prefix}{key} の要素は文字列である必要があります")
     return tuple(value)
 
 
@@ -116,22 +116,15 @@ def _parse_backup_pair(entry: Any, index: int) -> BackupPair:
     name = _require_str(entry, "name", index)
     source = _require_str(entry, "source", index)
     destination = _require_str(entry, "destination", index)
+    prefix = f"backup_pairs[{index}]."
     margin = None
     if "minimum_free_space_gb" in entry:
-        margin = _require_nonnegative_int(
-            entry, "minimum_free_space_gb", prefix=f"backup_pairs[{index}]."
-        )
-    excludes_raw = entry.get("excludes", [])
-    if not isinstance(excludes_raw, list):
-        raise ConfigError(f"backup_pairs[{index}].excludes は配列である必要があります")
-    for item in excludes_raw:
-        if not isinstance(item, str):
-            raise ConfigError(f"backup_pairs[{index}].excludes の要素は文字列である必要があります")
+        margin = _require_nonnegative_int(entry, "minimum_free_space_gb", prefix=prefix)
     return BackupPair(
         name=name,
         source=source,
         destination=destination,
-        excludes=tuple(excludes_raw),
+        excludes=_parse_string_list(entry, "excludes", prefix=prefix),
         prune_finder_metadata=_pair_flag(entry, "prune_finder_metadata", index),
         minimum_free_space_gb=margin,
         preserve_xattrs=_pair_flag(entry, "preserve_xattrs", index),

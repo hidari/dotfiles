@@ -1,8 +1,4 @@
-"""ログ出力のセットアップとローテーション。
-
-text / json 2 系列のフォーマッタと、旧 backup.sh:319-339 の
-cleanup_old_logs 相当のロジックを提供する。
-"""
+"""ログ出力のセットアップとローテーション。"""
 
 from __future__ import annotations
 
