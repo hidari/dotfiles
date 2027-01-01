@@ -213,7 +213,14 @@ def test_登録簿は名前と関数の組を持つ() -> None:
     持つ表現のほうが集合より強く、両方を別のテストで持つと片方が完全に包含される側になるため。
     """
     names = [name for name, _ in guard_probes.PROBES]
-    assert names == ["apm", "gh-token-shim", "private-ops", "task-list-id", "node-security"]
+    assert names == [
+        "apm",
+        "gh-token-shim",
+        "private-ops",
+        "task-list-id",
+        "node-security",
+        "pre-commit-cache",
+    ]
     for _, probe in guard_probes.PROBES:
         assert callable(probe)
 
@@ -323,7 +330,7 @@ def test_通常ファイルが_symlink_の代わりに置かれていれば沈�
     """
     root = _repo(tmp_path, monkeypatch)
     (root / ".hidari").mkdir()
-    (root / ".hidari" / "private-ops").write_text("")
+    (root / ".hidari" / "private-ops").write_text("", encoding="utf-8")
 
     result = guard_probes.probe_private_ops()
 
