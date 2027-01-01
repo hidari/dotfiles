@@ -11,6 +11,7 @@ false pass / false fail の両方を起こした)。
 from __future__ import annotations
 
 import re
+import subprocess
 from typing import Any
 
 import yaml
@@ -91,3 +92,39 @@ def test_leak_guard_denylist_hook_runs_the_fail_closed_entry_on_every_commit() -
     assert hook["entry"] == "bash scripts/leak-guard/denylist-check.sh"
     assert hook.get("pass_filenames") is False
     assert hook.get("always_run") is True
+
+
+# sh か bash を指す shebang。zsh は shellcheck が読めないので含めない
+_SHELL_SHEBANG = re.compile(rb"#!.*\b(ba)?sh\b")
+
+
+def _tracked_shell_scripts() -> list[str]:
+    """追跡下のファイルのうち、1 行目が sh か bash の shebang のもの。"""
+    listed = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "ls-files", "-z"], check=True, capture_output=True
+    ).stdout.decode()
+    scripts = []
+    for path in filter(None, listed.split("\0")):
+        target = REPO_ROOT / path
+        if not target.is_file():
+            continue
+        with target.open("rb") as handle:
+            if _SHELL_SHEBANG.match(handle.readline()):
+                scripts.append(path)
+    return scripts
+
+
+def test_shellcheck_hook_selects_every_tracked_shell_script() -> None:
+    # CI ミラーを持たない hook。対象の列挙を CI にも持つと片方だけ漏れるので 1 箇所にした。
+    # その 1 箇所は拡張子と名指しのパスで選ぶ。拡張子を持てないスクリプト (PATH を横取りする
+    # shim など) を足して名指しを忘れると、エラーではなく無検査として黙って外れる
+    hook = _single_hook("shellcheck")
+    assert hook["entry"] == "shellcheck -x -P SCRIPTDIR"
+    pattern = re.compile(hook["files"])
+
+    scripts = _tracked_shell_scripts()
+    # 母集団が空だと下の比較は必ず通る。拡張子のあるものと無いものが 1 つずつ入っていることを見る
+    assert "bootstrap.sh" in scripts
+    assert "scripts/apm-guard/apm" in scripts
+
+    assert [path for path in scripts if not pattern.search(path)] == []

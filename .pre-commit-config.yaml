@@ -277,14 +277,13 @@ repos:
 
       # シェルスクリプトの静的解析。CLAUDE.md の「警告0/ノイズ0」を prose でなくツールで担保する。
       # .bats はこの hook ではなく下の shellcheck-bats が受け持つ。
-      # CI (.github/workflows/test.yml の shellcheck job) でもミラーし --no-verify を backstop する。
-      # local hook は language:system で dev の brew shellcheck を使う。CI 側は同 version を
-      # download+verify で pin し (test.yml, gitleaks と同じ「開発機と揃える」)、ubuntu 同梱の
-      # 古い版との警告集合 drift (SC2120 の FP 等) を防ぐ。
+      # CI にはミラーしない。対象の列挙を 2 箇所に持つと、片方だけ漏れる。
+      # local hook は language:system で dev の brew shellcheck を使う。
       #
       # 拡張子だけで選ぶと、拡張子を持てないファイルが「エラー」ではなく無検査として黙って
       # 外れる。scripts/apm-guard/apm は PATH 横取りのため apm という名前でなければならず、
-      # 拡張子を付けられない。拡張子の無いスクリプトを足したら、この対象集合と CI の側の列挙へも足す。
+      # 拡張子を付けられない。追跡下のシェルスクリプトがすべてこの対象に入ることと、この hook の
+      # 配線は、scripts/config-guard/tests/test_precommit_wiring.py が pin する。
       # -x は source 先を追う指定で、-P SCRIPTDIR がその探索起点をスクリプトの位置にする
       # (既定は cwd なので、shim が隣の lib.sh を source する形が解決できない)。
       - id: shellcheck
@@ -298,6 +297,8 @@ repos:
       # 黙って死ぬ。ルールを全部当てると、run がサブシェルで走ることによる SC2030 / SC2031 の
       # 誤検出の族が大半を占めるため、この2つのコードに絞る。
       # CI (.github/workflows/test.yml の shellcheck job) でもミラーし --no-verify を backstop する。
+      # CI 側は dev と同じ版を download+verify で pin し (test.yml)、ubuntu 同梱の古い版との
+      # 警告集合の drift を防ぐ。
       - id: shellcheck-bats
         name: shellcheck (bats の否定)
         language: system

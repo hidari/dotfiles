@@ -76,7 +76,7 @@ jobs:
         run: ast-grep scan --no-ignore hidden
 
   shellcheck:
-    name: shellcheck (shell static analysis)
+    name: shellcheck (bats)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,13 +94,9 @@ jobs:
           tar -xJ -C "$RUNNER_TEMP" --strip-components=1 -f "$archive" "shellcheck-v${shellcheck_version}/shellcheck"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      # pre-commit の shellcheck hook の CI ミラー (backstop)。対象集合とオプションを
-      # .pre-commit-config.yaml の shellcheck hook と揃える (理由は向こうのコメント)。
-      # -z/-0 でファイル名を null 区切りにし空白安全化、-r で0件時の空実行を防ぐ。
-      - name: Run shellcheck
-        run: git ls-files -z '*.sh' '*.bash' 'scripts/apm-guard/apm' 'scripts/backup-tool/backup' 'scripts/gh-token-shim/gh' 'scripts/repo-wiring/repo-wiring' | xargs -0 -r shellcheck -x -P SCRIPTDIR
-
       # pre-commit の shellcheck-bats hook の CI ミラー (backstop)。コードを絞る理由は向こうのコメント。
+      # シェルスクリプト本体の shellcheck hook はミラーしない (理由は向こうのコメント)。
+      # -z/-0 でファイル名を null 区切りにし空白安全化、-r で0件時の空実行を防ぐ。
       - name: Run shellcheck on bats
         run: git ls-files -z '*.bats' | xargs -0 -r shellcheck -x -P SCRIPTDIR --include=SC2314,SC2315
 
