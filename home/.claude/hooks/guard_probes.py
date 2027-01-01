@@ -345,6 +345,81 @@ def probe_node_security(now: float | None = None) -> ProbeResult:
     return ProbeResult(healthy=True)
 
 
+# pre-commit が hook のリポジトリの展開先を記録する DB。表と列の名前は pre-commit が決める
+_PRE_COMMIT_DB = "db.db"
+
+
+def _pre_commit_store() -> Path:
+    """pre-commit のキャッシュの置き場。pre-commit 自身 (store.py) と同じ順で決める。
+
+    既定の置き場だけを見ると、環境変数で別の置き場を使っているセッションで、壊れていない
+    置き場を見て健全と告げることになる。空文字列を未設定として扱うのも pre-commit に合わせた。
+    """
+    override = os.environ.get("PRE_COMMIT_HOME")
+    if override:
+        return Path(override)
+    cache = os.environ.get("XDG_CACHE_HOME")
+    return (Path(cache) if cache else Path.home() / ".cache") / "pre-commit"
+
+
+def probe_pre_commit_cache() -> ProbeResult:
+    """pre-commit の DB が指す展開先が、すべて実在するか。
+
+    pre-commit は DB の行を信じて展開先のマニフェストを開くので、キャッシュの掃除が展開先だけを
+    消して DB を残すと、InvalidManifestError でコミットが止まる。`pre-commit gc` も同じ欠落で
+    落ちるので、pre-commit 自身では直らない。
+
+    このキャッシュはマシンに 1 つで、どのリポジトリのどのエージェントのセッションからも同じ
+    ものを見る。壊れていることを 1 つのセッションが知っても、直さなければ次のセッションが同じ
+    場所で止まる。だからリポジトリを問わず測り、文面で迂回を止める。
+
+    読み取り専用で開く。告げるだけの層が DB を書き換えると、走っている pre-commit と競合する。
+    """
+    db = _pre_commit_store() / _PRE_COMMIT_DB
+    if not db.is_file():
+        return ProbeResult(healthy=True)
+
+    # SessionStart のたびに import されるモジュールなので、DB があるときだけ読み込む
+    import sqlite3
+    from contextlib import closing
+
+    try:
+        with closing(sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+            paths = [row[0] for row in conn.execute("SELECT path FROM repos")]
+    except sqlite3.Error as exc:
+        return ProbeResult(
+            healthy=False,
+            detail=(
+                f"pre-commit のキャッシュの DB ({db}) を読めない: {exc}。"
+                "この状態では pre-commit が止まり、コミットできない。"
+                f"{_PRE_COMMIT_REMEDY.format(db=db)}"
+            ),
+        )
+
+    missing = [path for path in paths if not (isinstance(path, str) and Path(path).is_dir())]
+    if not missing:
+        return ProbeResult(healthy=True)
+    return ProbeResult(
+        healthy=False,
+        detail=(
+            f"pre-commit のキャッシュの DB ({db}) の {len(paths)} 行のうち {len(missing)} 行が、"
+            "実体の無い展開先を指している。この状態では pre-commit が InvalidManifestError で"
+            "止まり、コミットできない。"
+            f"{_PRE_COMMIT_REMEDY.format(db=db)}"
+        ),
+    )
+
+
+# 直し方を DB ごとの削除にしているのは、行を選んで消す手順より壊れにくいため。pre-commit は
+# DB が無ければ作り直し、展開先は次の実行で取り直す。
+_PRE_COMMIT_REMEDY = (
+    "{db} を消すと、次の実行で作り直されて展開先も取り直される"
+    " (`pre-commit gc` は同じ欠落で落ち、`pre-commit clean` は退避したパッチまで消す)。"
+    "PRE_COMMIT_HOME を一時ディレクトリへ向けて迂回しないこと。共有のキャッシュが壊れた"
+    "まま残り、次のセッションが同じ場所で止まる。"
+)
+
+
 # プローブの登録簿。名前を結果ではなくここが持つのは、プローブの呼び出し自体が例外で
 # 落ちたときにも名前が要るためである。名前が無いと「検査できなかった」を報告できない。
 PROBES: tuple[tuple[str, Callable[[], ProbeResult]], ...] = (
@@ -353,4 +428,5 @@ PROBES: tuple[tuple[str, Callable[[], ProbeResult]], ...] = (
     ("private-ops", probe_private_ops),
     ("task-list-id", probe_task_list_id),
     ("node-security", probe_node_security),
+    ("pre-commit-cache", probe_pre_commit_cache),
 )
