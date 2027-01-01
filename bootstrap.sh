@@ -436,7 +436,7 @@ claude_config_dir_line_kind() {
     esac
     if [ "$1" != "${1%-dev}" ] \
         || [ "$1" = "$CLAUDE_SHARED_DIR" ] \
-        || ! printf '%s' "$1" | grep -Eq '^\.claude-[A-Za-z0-9._-]+$'; then
+        || ! grep -Eq '^\.claude-[A-Za-z0-9._-]+$' <<<"$1"; then
         return 2
     fi
     return 0
@@ -808,7 +808,7 @@ prune_stale_symlinks() {
                 *) continue ;;
             esac
             rel="${link#"$HOME"/}"
-            if printf '%s\n' "$targets" | grep -qxF "$rel"; then
+            if grep -qxF "$rel" <<<"$targets"; then
                 continue
             fi
             backup_file "$link"
@@ -945,7 +945,7 @@ setup_claude_plugins() {
                 # name=marketplace 名, arg=add に渡す source
                 if [ "$DRY_RUN" = true ]; then
                     echo "[DRY-RUN] claude plugin marketplace add $arg --scope user"
-                elif printf '%s\n' "$existing_marketplaces" | grep -qxF "$name"; then
+                elif grep -qxF "$name" <<<"$existing_marketplaces"; then
                     log "Marketplace already registered: $name"
                 elif claude plugin marketplace add "$arg" --scope user; then
                     log "Registered marketplace: $name ($arg)"
@@ -957,7 +957,7 @@ setup_claude_plugins() {
                 # name=plugin id (<plugin>@<marketplace>)
                 if [ "$DRY_RUN" = true ]; then
                     echo "[DRY-RUN] claude plugin install $name --scope user"
-                elif printf '%s\n' "$existing_plugins" | grep -qxF "$name"; then
+                elif grep -qxF "$name" <<<"$existing_plugins"; then
                     log "Plugin already installed: $name"
                 elif claude plugin install "$name" --scope user; then
                     log "Installed plugin: $name"
