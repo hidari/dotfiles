@@ -35,10 +35,10 @@ setup() {
 }
 
 teardown() {
-    rm -rf "$WORK"
+    remove_test_dir "$WORK"
 }
 
-# 偽の checker。受けた引数を CALLS へ記録し、FAKE_RC で終わる
+# 偽の checker。受けた引数を CALLS へ記録し、第1引数の rc で終わる
 install_fake_checker() {
     local rc="$1"
     mkdir -p "$REPO/${CHECKER_REL%/*}"

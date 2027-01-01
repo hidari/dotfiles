@@ -1099,3 +1099,15 @@ setup_dev_packages() {
     [ "$status" -eq 1 ]
     assert_contains "$output" "ディレクトリが不正"
 }
+
+@test "teardown_test_home: leaves the directory before removing it" {
+    # テストが仮想ホームの中へ cd したまま終わると、削除のあとに存在しない cwd が残る。
+    # そこで起きるシェルは getcwd に失敗し、macOS では stderr へ警告を出す (テストは通るので
+    # 出力を読まないと気づけない)。呼び出し側が run_in_dir を使い忘れても残らないことを見る
+    cd "$TEST_HOME"
+
+    teardown_test_home
+
+    [ ! -d "$TEST_HOME" ]
+    [ -d "$PWD" ]
+}
