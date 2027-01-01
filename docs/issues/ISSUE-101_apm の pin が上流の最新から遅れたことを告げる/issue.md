@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # feat: apm の pin が上流の最新から遅れたことを告げる
@@ -78,7 +79,7 @@ ISSUE-139 で nvim を撤去し、`.github/actions/setup-neovim` も消えた。
 
 - 対象の範囲。manifest は agentic-coding-tools のほかに、第三者の上流 (mizchi/skills と
   yusukebe/ax) も SHA で pin している。mizchi/skills は別製品の接頭辞付き tag しか持たないので、
-  tag の差では距離を表せない。GitHub Actions の pin は、dotfiles では Dependabot で扱うと決めた。ISSUE-97 で開発環境のベースを配る先のリポジトリも Dependabot に揃えるか、CI の費用に合わせて別の経路にするかは未決
+  tag の差では距離を表せない。GitHub Actions の pin は、dotfiles では Dependabot で扱うと決めた。開発環境のベースを配る先のリポジトリ (ISSUE-53) も Dependabot に揃えるか、CI の費用に合わせて別の経路にするかは未決
 - 基準点。上流 main か、最新の release か。spec の報告項目は main との距離で、release を
   切った直後以外は両者が分かれる。決めた方へ、ISSUE-53 の記述も揃える
 - 鳴る条件と黙る条件。agentic-coding-tools の release は 0.x で、毎回 minor が上がる。前例の
@@ -93,9 +94,9 @@ ISSUE-139 で nvim を撤去し、`.github/actions/setup-neovim` も消えた。
     上流 ISSUE-32 の層 0 のこの行を引き取ったことを上流へ伝えるかも決める
   - pull の候補は、週次の CI、LaunchAgent、SessionStart のプローブ
   - 週次の CI なら、前例の Issue 更新の step を 2 本目の workflow へ写さず、共有する形を決める
-  - SessionStart なら、ISSUE-83 と ISSUE-71 が先に効く。上流への問い合わせが要るので、待ち時間の
+  - SessionStart なら、告知は subagent へ届かない。上流への問い合わせが要るので、待ち時間の
     上限と、オフラインを「見ていない」として出す形も決める
-  - ここで決めた経路を、ISSUE-97 の写しの告知も使えるか
+  - ここで決めた経路を、ISSUE-53 の写しの告知も使えるか
 - 添える中身。中身を添えない警報は、中身を見ないまま更新を促す装置になる。上流の release
   手順は、release note に配布物の変更一覧と前回 tag からの commit range を必ず入れると定めている
   ので、pin の tag から最新 tag までの release note を引ける。自前で commit range と touched paths
@@ -113,12 +114,14 @@ ISSUE-139 で nvim を撤去し、`.github/actions/setup-neovim` も消えた。
       pin を c80627f の `home/apm.yml` のまま、鳴らない側は pin を v0.8.0 が指す commit
       (ac85917。tag オブジェクトの SHA ではない) にした組で再現する。第三者の上流は、決めた
       範囲に合わせて除くか固定する
+- [ ] CI が「開発機と揃える」と宣言して固定している道具の版が、開発機からずれたことも同じ仕組みで告げる。対象の6つと、値の読み方、走らせる場所の候補は ISSUE-151 が持つ (ISSUE-151 から)
+- [ ] Pester の版は `bootstrap.sh` と `test.yml` の2箇所が追跡ファイルで持つので、一致を追跡ファイルどうしの検査で確かめる (ISSUE-151 から)
+- [ ] `.node-version` で版が切り替わるリポジトリの版を、security リリースと比べる対象に入れるかを決める (ISSUE-136 から)
 
 ## 関連
 
 - ISSUE-97: 開発環境のベースを配る構想。この Issue のタスクと実例の出所
 - ISSUE-53: 横断スイープ (層 3) の担当。報告項目のうち pin と上流 main の距離はこの Issue が持つ
-- ISSUE-83 と ISSUE-71: SessionStart で告げる形を採るときの前提
 - agentic-coding-tools の ISSUE-32: 層 0 と層 3 の両方に pin の鮮度を置いている
 - agentic-coding-tools の ISSUE-36: 型 6 (配布層自体) の 1 回目の実例を持つ
 - ISSUE-139 (closed): nvim を撤去した。setup-neovim の composite はそこで消えた

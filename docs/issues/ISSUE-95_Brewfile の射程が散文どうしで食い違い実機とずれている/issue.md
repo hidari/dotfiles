@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # fix: Brewfile の射程が散文どうしで食い違い実機とずれている
@@ -82,6 +83,7 @@ Brewfile を読んだことに由来する。**正規化の問題ではない。
 - [x] 設定を配る 4 件の扱いを決める
 - [ ] 決めた射程に合わせて散文か Brewfile を直す。canonical は 1 箇所に置き、もう片方は参照にする
 - [ ] `google-cloud-sdk` が `gcloud-cli` の旧名かを確かめ、残骸なら外す
+- [ ] Brewfile の構文と記法の壊れを検出する検査を、決めてある経路 (ISSUE-94 が持つ) へ実装して配線し、変異注入で確かめる (ISSUE-94 から)
 
 ## 裁定 (2026-10-02)
 
@@ -104,8 +106,7 @@ herdr-app は `/Applications/Herdr.app` で、Homebrew の cask に無い (`brew
 
 ## 関連
 
-- ISSUE-94: Brewfile を検査する層が無い件。あちらが「書かれている内容が壊れていないか」を見るのに
-  対し、この Issue は「何を書くべきか」を決める。片方が他方を不要にしない
+- ISSUE-94: Brewfile を検査する層が無い件。この Issue へまとめた。検査の経路の決定を持つ
 - Issue 32 (closed): symlink pair の列挙を張る側と数える側で共有する。`SYMLINK_PAIRS` が対象で、
   設定を配る側の一覧を持つ。解決済みの経緯として参照する
 - ISSUE-69: apm ガードの到達が起動元シェルの鮮度に依存する。fresh マシンでの再現性という点で

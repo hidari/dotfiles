@@ -42,6 +42,7 @@ def render_body(statuses: list[ToolStatus], config_path: str) -> str:
         _fence("toml", [f'{s.tool} = "{s.compatible_latest}"' for s in compatible]),
         "反映する:",
         _fence("sh", ["mise install"]),
+        "起動済みのシェルは古い版のまま動く。新しいシェルを開くか、`mise exec` で版を確かめる。",
     ]
 
     major = [s for s in statuses if has_major_update(s)]

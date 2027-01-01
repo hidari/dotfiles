@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # fix: run-pester.ps1 の件数ガードを実効化する

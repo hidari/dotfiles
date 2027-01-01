@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # fix(hooks): apm-install-guard の起動失敗の扱いを決め、fd 番号をサブコマンドと読む誤検知を直す

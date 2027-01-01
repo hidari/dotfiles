@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # fix(hooks): 注入されなかった handoff が無音で失われる 3 経路を塞ぐ
@@ -12,7 +13,7 @@ status: open
 
 `home/.claude/hooks/handoff-sentinel.py` の `_inject_handoff` は fail-closed で、
 provenance に記録した内容ハッシュと一致する handoff.md だけを注入する。この設計自体は
-正しく、ISSUE-58 が扱う prompt injection 防御の一部である。問題は失敗したときに何も
+正しく、prompt injection への防御の一部である (ISSUE-58 が扱い、この Issue へまとめた)。問題は失敗したときに何も
 残らないことにある。
 
 ## 何が観測されていないか
@@ -52,7 +53,7 @@ provenance が残る。したがって provenance の有無は原因の切り分
 
 ## 4つ目の経路: 作業ディレクトリの移動
 
-2026-10-31の仕分けで届いた。別のリポジトリからの報告である。provenance はリポジトリのルートの絶対パスのハッシュ (`_repo_id`) をキーにするので、作業ディレクトリを `mv` すると移動先では引き継ぎ書が注入されない (fail-closed)。報告者は `_repo_id` の実装を読んで確かめ、移行のスクリプトに移動先での record の打ち直しを足した (実測。移動後に注入されるかは未確認)。上の表の3経路のどれにも当たらない。改名の手順は ISSUE-141 が扱う。
+2026-10-31の仕分けで届いた。別のリポジトリからの報告である。provenance はリポジトリのルートの絶対パスのハッシュ (`_repo_id`) をキーにするので、作業ディレクトリを `mv` すると移動先では引き継ぎ書が注入されない (fail-closed)。報告者は `_repo_id` の実装を読んで確かめ、移行のスクリプトに移動先での record の打ち直しを足した (実測。移動後に注入されるかは未確認)。上の表の3経路のどれにも当たらない。改名の手順をまとめる ISSUE-141 は、まれな作業なので閉じた。
 
 ## 決めたこと
 
@@ -86,9 +87,8 @@ compact や resume でも SessionStart は再発火する (matcher が全開始�
 ヘルパが record まで含めて完結し、後編集の経路も同じヘルパを通れば構造的に消える。
 
 ただし `session-handoff` skill の canonical は agentic-coding-tools にあり、このリポジトリ
-では直せない (ISSUE-77 が同じ制約を記述している)。加えて ISSUE-58 が `record` の呼び出し元を
-skill へ限定する機構を検討中で、nonce 案とヘルパ案は同じ場所を触る。委譲の前に両者の
-関係を決める必要がある。
+では直せない (ISSUE-77 が同じ制約を記述している)。`record` の呼び出し元を
+skill へ限定する機構 (nonce 案) は、持たないと決めている (ISSUE-58 の裁定)。
 
 ## タスク
 
@@ -97,8 +97,11 @@ skill へ限定する機構を検討中で、nonce 案とヘルパ案は同じ�
       detail に provenance の有無を添える
 - [ ] 変異注入で pin する。3 経路それぞれで赤くなること、正常に消費された後で沈黙すること
       の両方を見る
-- [ ] 書き出しと record を 1 コマンドに閉じる案を上流へ委譲するか決める。ISSUE-58 の
-      nonce 案との関係を先に整理すること
+- [ ] 書き出しと record を 1 コマンドに閉じる案を上流へ委譲するか決める
+- [ ] 注入時の文面に、内容は検証されていない旨を添える (ISSUE-58 から)
+- [ ] `handoff-sentinel` の SessionStart の配線を、config-guard の必須フックの検査で pin し、変異注入3種で確かめる (ISSUE-58 から)
+- [ ] 破損の判定を transcript の entry ではなく API 応答 (`message.id`) の単位にし、同じ応答に `tool_use` があれば text を破損と数えない。応答が複数の entry に分かれた fixture で、窓の件数とガードの両方を pin し、変異注入で確かめる (ISSUE-119 から)
+- [ ] 判定の窓を `message.id` の異なり数 (API 応答の数) で数える形と既定の件数、`message.id` を持たない assistant entry の扱いを決める (ISSUE-119 から)
 
 ## 関連
 
@@ -106,14 +109,11 @@ ISSUE-80 (closed) が「消費されたが読まれなかった」経路を扱�
 その裏返しで、同じ `_inject_handoff` の失敗側を扱う。あちらのセーフティネットが本 Issue の
 3 経路へ届かないことが起票の理由にあたる
 
-ISSUE-58 が同じ provenance を prompt injection の面から扱う。`record` の呼び出し元を
-限定する機構を検討しており、本 Issue の上流委譲案と同じ場所を触る。どちらを先に決めるかで
-設計が変わる
+ISSUE-58 が同じ provenance を prompt injection の面から扱った。`record` の呼び出し元を
+限定する機構は持たないと決めていて、残っていたタスクはこの Issue へまとめた
 
 ISSUE-77 (closed) が `session-handoff` skill の説明と実装の乖離を扱った。乖離は上流が別の作業で先に直していたので閉じた。あちらが記述した制約 (このリポジトリから上流を直せないことと、
 pin を上げて `apm install` を通すまで手元へ届かない経路) は本 Issue の委譲案にも同じく効く
 
-ISSUE-141 がリポジトリと作業ディレクトリの改名の手順を扱う。移動先での record の打ち直しを手順に含めるかはあちらで決める
-
 Issue 26 が Claude Code フックの共通基盤を扱う。本 Issue が足す probe は state を増やさない
-が、必須フック検査へ SessionStart 側を入れるかの判断は同 Issue と ISSUE-58 が持つ
+が、必須フック検査へ SessionStart 側を入れることは決まっていて、この Issue のタスクが持つ

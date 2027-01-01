@@ -131,10 +131,10 @@ closed 配下の 2 ファイル 17 行だけが残り、それを除くと 0 件
 - [Issue 29: refactor: PUBLIC リポジトリに残る private リポジトリ名の露出を棚卸しする](../29_PUBLIC%20リポジトリに残る%20private%20リポジトリ名の露出を棚卸しする/issue.md)
   Phase 4 のゲートが検出。本 Issue の露出の棚卸しは追加の設定ディレクトリ名しか数えておらず、
   private リポジトリ名の現ツリー露出が抜けていた
-- [Issue #30: feat: Markdown 内のシェルスニペットを構文検査する](../../30_Markdown%20内のシェルスニペットを構文検査する/issue.md)
+- [Issue 30: feat: Markdown 内のシェルスニペットを構文検査する](../30_Markdown%20内のシェルスニペットを構文検査する/issue.md)
   Phase 4 の伏字化で実際にスニペットを壊した。既存の検査はどれも Markdown 内のコードブロックを
   見ておらず、検出はゲートの目視に依存していた
-- [Issue #31: docs: spec が参照する bootstrap.sh の関数名と行番号を実体に合わせる](../../31_spec%20が参照する%20bootstrap.sh%20の関数名と行番号を実体に合わせる/issue.md)
+- [Issue 31: docs: spec が参照する bootstrap.sh の関数名と行番号を実体に合わせる](../31_spec%20が参照する%20bootstrap.sh%20の関数名と行番号を実体に合わせる/issue.md)
   Phase 4 のゲートが検出。25-spec.md 自身が持つ rot
 - [Issue #32: refactor: symlink pair の列挙を張る側と数える側で共有する](../32_symlink%20pair%20の列挙を張る側と数える側で共有する/issue.md)
   Phase 3b のゲートが検出。本 Issue が「配列 2 + 生成 0」から「配列 2 + 生成 2」へ

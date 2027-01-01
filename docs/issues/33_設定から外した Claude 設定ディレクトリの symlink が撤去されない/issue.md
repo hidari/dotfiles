@@ -1,5 +1,6 @@
 ---
 status: open
+priority: low
 ---
 
 # fix: 設定から外した Claude 設定ディレクトリの symlink が撤去されない

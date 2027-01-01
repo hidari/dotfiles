@@ -277,21 +277,19 @@ repos:
 
       # シェルスクリプトの静的解析。CLAUDE.md の「警告0/ノイズ0」を prose でなくツールで担保する。
       # .bats はこの hook ではなく下の shellcheck-bats が受け持つ。
-      # CI (.github/workflows/test.yml の shellcheck job) でもミラーし --no-verify を backstop する。
-      # local hook は language:system で dev の brew shellcheck を使う。CI 側は同 version を
-      # download+verify で pin し (test.yml, gitleaks と同じ「開発機と揃える」)、ubuntu 同梱の
-      # 古い版との警告集合 drift (SC2120 の FP 等) を防ぐ。
+      # CI にはミラーしない。対象の列挙を 2 箇所に持つと、片方だけ漏れる。
       #
       # 拡張子だけで選ぶと、拡張子を持てないファイルが「エラー」ではなく無検査として黙って
       # 外れる。scripts/apm-guard/apm は PATH 横取りのため apm という名前でなければならず、
-      # 拡張子を付けられない。他にも追跡下の拡張子無しスクリプトが、この対象集合の外に残っている。
+      # 拡張子を付けられない。追跡下のシェルスクリプトがすべてこの対象に入ることと、この hook の
+      # 配線は、scripts/config-guard/tests/test_precommit_wiring.py が pin する。
       # -x は source 先を追う指定で、-P SCRIPTDIR がその探索起点をスクリプトの位置にする
       # (既定は cwd なので、shim が隣の lib.sh を source する形が解決できない)。
       - id: shellcheck
         name: shellcheck (shell static analysis)
         language: system
         entry: shellcheck -x -P SCRIPTDIR
-        files: (\.sh$|\.bash$|^scripts/apm-guard/apm$|^scripts/gh-token-shim/gh$|^scripts/repo-wiring/repo-wiring$)
+        files: (\.sh$|\.bash$|^scripts/apm-guard/apm$|^scripts/backup-tool/backup$|^scripts/gh-token-shim/gh$|^scripts/repo-wiring/repo-wiring$)
 
       # .bats の静的解析。shellcheck は bats の構文を読め、SC2314 / SC2315 は bats を前提にした
       # ルールである。bats では最後の文でない `!` がテストを失敗させないので、否定のアサーションが
@@ -306,7 +304,7 @@ repos:
 
   # 標準 hook。CLAUDE.md の「末尾は改行1つ」「行末空白なし/ノイズ0」を prose でなくツールで担保する。
   # この2 hook は cosmetic (機能に無影響) ゆえ pre-commit-only とし CI ミラーは張らない (--no-verify で main に
-  # 載っても実害なく次に当該ファイルを pre-commit 経由で編集した時に是正)。実バグ検出値のある shellcheck のみ CI backstop を持つ。
+  # 載っても実害なく次に当該ファイルを pre-commit 経由で編集した時に是正)。
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b  # frozen: v5.0.0
     hooks:

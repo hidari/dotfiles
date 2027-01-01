@@ -1,5 +1,6 @@
 ---
 status: open
+priority: <high / medium / low。基準は AGENTS.md の基本原則>
 ---
 
 # <タイトル>
