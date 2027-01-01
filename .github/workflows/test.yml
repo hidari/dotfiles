@@ -85,10 +85,10 @@ jobs:
       # 同じコードでも警告集合が変わり (SC2120 の FP 等)、pin しないと dev 緑 / CI 赤の skew になる。
       - name: Install shellcheck
         run: |
-          shellcheck_version="0.11.0" # 開発機と揃える
+          shellcheck_version="0.12.0" # 開発機と揃える
           # sha256 は展開前に内容を pin する堰。
           # 再計算方法: curl で同じ URL を取得し sha256sum shellcheck-v<version>.linux.x86_64.tar.xz を実行する。
-          expected_sha256="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
+          expected_sha256="28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754"
           archive="$RUNNER_TEMP/shellcheck.tar.xz"
           "$GITHUB_WORKSPACE/scripts/ci/download-and-verify.sh" "https://github.com/koalaman/shellcheck/releases/download/v${shellcheck_version}/shellcheck-v${shellcheck_version}.linux.x86_64.tar.xz" "$expected_sha256" "$archive"
           tar -xJ -C "$RUNNER_TEMP" --strip-components=1 -f "$archive" "shellcheck-v${shellcheck_version}/shellcheck"

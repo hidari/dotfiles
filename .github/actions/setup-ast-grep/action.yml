@@ -7,11 +7,11 @@ runs:
     - name: Install ast-grep
       shell: bash
       run: |
-        ast_grep_version="0.44.1" # 開発機と揃える
+        ast_grep_version="0.51.4" # 開発機と揃える
         # sha256 は展開前に内容を pin する堰。
         # 再計算方法: curl で同じ URL を取得し `shasum -a 256 app-x86_64-unknown-linux-gnu.zip`
         # (macOS) または `sha256sum app-x86_64-unknown-linux-gnu.zip` (Linux) を実行する。
-        expected_sha256="611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd"
+        expected_sha256="d45e3e09868fe7feda84a8d3ea507529c651b5a251e4a39b628a4030180b02e1"
         archive="$RUNNER_TEMP/ast-grep.zip"
         "$GITHUB_WORKSPACE/scripts/ci/download-and-verify.sh" "https://github.com/ast-grep/ast-grep/releases/download/${ast_grep_version}/app-x86_64-unknown-linux-gnu.zip" "$expected_sha256" "$archive"
         bin_dir="$RUNNER_TEMP/ast-grep-bin"
