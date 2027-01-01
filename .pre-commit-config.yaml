@@ -278,7 +278,6 @@ repos:
       # シェルスクリプトの静的解析。CLAUDE.md の「警告0/ノイズ0」を prose でなくツールで担保する。
       # .bats はこの hook ではなく下の shellcheck-bats が受け持つ。
       # CI にはミラーしない。対象の列挙を 2 箇所に持つと、片方だけ漏れる。
-      # local hook は language:system で dev の brew shellcheck を使う。
       #
       # 拡張子だけで選ぶと、拡張子を持てないファイルが「エラー」ではなく無検査として黙って
       # 外れる。scripts/apm-guard/apm は PATH 横取りのため apm という名前でなければならず、
@@ -297,8 +296,6 @@ repos:
       # 黙って死ぬ。ルールを全部当てると、run がサブシェルで走ることによる SC2030 / SC2031 の
       # 誤検出の族が大半を占めるため、この2つのコードに絞る。
       # CI (.github/workflows/test.yml の shellcheck job) でもミラーし --no-verify を backstop する。
-      # CI 側は dev と同じ版を download+verify で pin し (test.yml)、ubuntu 同梱の古い版との
-      # 警告集合の drift を防ぐ。
       - id: shellcheck-bats
         name: shellcheck (bats の否定)
         language: system
@@ -307,7 +304,7 @@ repos:
 
   # 標準 hook。CLAUDE.md の「末尾は改行1つ」「行末空白なし/ノイズ0」を prose でなくツールで担保する。
   # この2 hook は cosmetic (機能に無影響) ゆえ pre-commit-only とし CI ミラーは張らない (--no-verify で main に
-  # 載っても実害なく次に当該ファイルを pre-commit 経由で編集した時に是正)。実バグ検出値のある shellcheck のみ CI backstop を持つ。
+  # 載っても実害なく次に当該ファイルを pre-commit 経由で編集した時に是正)。
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b  # frozen: v5.0.0
     hooks:

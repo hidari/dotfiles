@@ -142,8 +142,7 @@ security-audit を残すと Hidari が決めた。claude-security との比較�
 
 ## 関連
 
-- ISSUE-150: security-blue-red-team の command と agent が二重に登録されている件 (Issue 40 からまとめた)。寄せるときに一緒に片付く可能性がある
-- ISSUE-90: apm の依存が持ち込む常時ロード層の検知。plugin の説明文も同じく config-guard の予算の外で載る
+- ISSUE-150: apm を 1.0 系へ移行する件。pin の更新は 0.34.0 のまま行った。security-blue-red-team の command と agent が二重に登録されている件 (Issue 40 からまとめた) も持ち、寄せるときに一緒に片付く可能性がある
+- ISSUE-90: apm の依存が持ち込む常時ロード層の検知 (ISSUE-150 へまとめた)。plugin の説明文も同じく config-guard の予算の外で載る
 - ISSUE-127: 監査用の砂箱イメージ。試用記録で確定まで進めなかった原因。この Issue へまとめた
 - ISSUE-128: 同じ試用で、user スコープに入っている skill を project スコープへ重ねて apm install した件
-- ISSUE-150: apm を 1.0 系へ移行する件。pin の更新は 0.34.0 のまま行った

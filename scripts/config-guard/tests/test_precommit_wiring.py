@@ -11,14 +11,21 @@ false pass / false fail の両方を起こした)。
 from __future__ import annotations
 
 import re
-import subprocess
 from typing import Any
 
 import yaml
 
+from config_guard.git_run import tracked_files
+from config_guard.tool_provisioning import PRECOMMIT_CONFIG_PATH
 from tests.conftest import REPO_ROOT
 
-_PRECOMMIT_CONFIG_PATH = REPO_ROOT / ".pre-commit-config.yaml"
+_PRECOMMIT_CONFIG_PATH = REPO_ROOT / PRECOMMIT_CONFIG_PATH
+
+
+def _precommit_config() -> dict[str, Any]:
+    with _PRECOMMIT_CONFIG_PATH.open(encoding="utf-8") as handle:
+        data: dict[str, Any] = yaml.safe_load(handle)
+    return data
 
 
 def _single_hook(hook_id: str) -> dict[str, Any]:
@@ -26,16 +33,21 @@ def _single_hook(hook_id: str) -> dict[str, Any]:
 
     0 件を空リストで返すと、後続の assert が 1 つも実行されないまま緑になる。
     """
-    with _PRECOMMIT_CONFIG_PATH.open(encoding="utf-8") as handle:
-        data = yaml.safe_load(handle)
     hooks: list[dict[str, Any]] = [
         hook
-        for repo in data.get("repos", [])
+        for repo in _precommit_config().get("repos", [])
         for hook in repo.get("hooks", [])
         if hook.get("id") == hook_id
     ]
     assert len(hooks) == 1
     return hooks[0]
+
+
+def test_precommit_config_has_no_top_level_key_that_narrows_every_hook() -> None:
+    # トップレベルの exclude / files / default_stages / default_install_hook_types は、hook を
+    # 1 つも書き換えずに全 hook の対象や取り付けを変える。名前を並べて禁じると新しいキーが
+    # 抜けるので、今あるキーの集合を固定する
+    assert set(_precommit_config()) == {"repos"}
 
 
 def test_precommit_scan_hook_always_runs() -> None:
@@ -68,8 +80,8 @@ def test_issue_scoped_artifacts_hook_matches_upstream_default_paths_only() -> No
     # である。移行で docs/superpowers/{plans,specs}/ が消えたため、通常のコミットでも
     # --all-files でも永久に 1 件もマッチしない。そのため「files の正規表現が正しく
     # 効いている」状態と「typo が入った」「hook ブロックごと消えた/複製された」
-    # 「exclude や types が事故で付いた」状態がすべて同一の出力になり、実装時の
-    # 1 回きりの手動 live smoke 以外にこれを守る仕組みが無かった。
+    # 「exclude や types が事故で付いた」状態がすべて同一の出力になり、hook の出力からは
+    # 壊れたことに気づけない。
     # 正規表現の literal はここに再掲せず .pre-commit-config.yaml から読んでコンパイルする
     pattern = re.compile(_single_hook("issue-scoped-artifacts")["files"])
 
@@ -94,17 +106,14 @@ def test_leak_guard_denylist_hook_runs_the_fail_closed_entry_on_every_commit() -
     assert hook.get("always_run") is True
 
 
-# sh か bash を指す shebang。zsh は shellcheck が読めないので含めない
-_SHELL_SHEBANG = re.compile(rb"#!.*\b(ba)?sh\b")
+# shellcheck が読む方言 (sh / bash / dash / ksh) を指す shebang。zsh は読めないので含めない
+_SHELL_SHEBANG = re.compile(rb"#!.*\b(ba|da|k)?sh\b")
 
 
 def _tracked_shell_scripts() -> list[str]:
-    """追跡下のファイルのうち、1 行目が sh か bash の shebang のもの。"""
-    listed = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "ls-files", "-z"], check=True, capture_output=True
-    ).stdout.decode()
+    """追跡下のファイルのうち、1 行目が `_SHELL_SHEBANG` に合うもの。"""
     scripts = []
-    for path in filter(None, listed.split("\0")):
+    for path in tracked_files(str(REPO_ROOT), "."):
         target = REPO_ROOT / path
         if not target.is_file():
             continue
@@ -115,11 +124,13 @@ def _tracked_shell_scripts() -> list[str]:
 
 
 def test_shellcheck_hook_selects_every_tracked_shell_script() -> None:
-    # CI ミラーを持たない hook。対象の列挙を CI にも持つと片方だけ漏れるので 1 箇所にした。
-    # その 1 箇所は拡張子と名指しのパスで選ぶ。拡張子を持てないスクリプト (PATH を横取りする
-    # shim など) を足して名指しを忘れると、エラーではなく無検査として黙って外れる
+    # CI ミラーを張らない理由と、拡張子だけで選ばない理由は .pre-commit-config.yaml の hook 直上が
+    # 持つ。ここは対象の漏れと、対象を絞るキーの混入を落とす
     hook = _single_hook("shellcheck")
     assert hook["entry"] == "shellcheck -x -P SCRIPTDIR"
+    # 対象を決めるのが files だけであることを縛る。exclude / types / stages などが足されると、
+    # files が全件を選んでいても hook はそのファイルを見なくなる
+    assert set(hook) == {"id", "name", "language", "entry", "files"}
     pattern = re.compile(hook["files"])
 
     scripts = _tracked_shell_scripts()

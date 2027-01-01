@@ -103,12 +103,12 @@ Phase 3a のスコープを大きく超えるため別 Issue に分けた。
     `scripts/claude-hooks/` の 4 本目として取り込んだ
 - ISSUE-58 が `handoff-sentinel` の位置づけ (security guard として扱うか) の判断を扱った。2026-10-02の裁定で、security guard としては扱わず (本 Issue の据え置きを維持)、SessionStart の配線は必須フック検査で pin すると決めた (タスクは ISSUE-84 が持つ)。必須フック検査のイベント軸への一般化は PR #186 で済んでいる
 - ISSUE-67: コンテキスト閾値の通知の state ファイルの後始末を、本 Issue の寿命のタスクへ寄せた
-- ISSUE-55 と ISSUE-56 が PreToolUse の 2 フックそれぞれの穴を扱う。どちらも共有層
-  (`pretooluse.py`) ではなくフック固有の判定にあるため、本 Issue の集約とは独立して直せる
+- ISSUE-55 と ISSUE-56 (どちらも closed) が PreToolUse の 2 フックそれぞれの穴を扱った。どちらも共有層
+  (`pretooluse.py`) ではなくフック固有の判定にあったため、本 Issue の集約とは独立して直した
 - ISSUE-115 で tirith の PreToolUse フックを撤去し、利用者が apm-install-guard.py だけになった
   共有層 `pretooluse.py` を apm-install-guard.py へ畳んだ。上の「PreToolUse プロトコル層を共有モジュールへ
   切り出し」タスクの成果は、共有の理由が消えたため撤去後は残っていない
-- ISSUE-57 が `home/.claude/hooks/herdr-agent-state.sh` の埋め込み Python を構文検査する。
+- ISSUE-57 (closed) が `home/.claude/hooks/herdr-agent-state.sh` の埋め込み Python の構文検査を扱っていた。
   同ファイルは `scripts/claude-hooks/` の対象 (Python フック 4 本) に入っておらず、
   取り込むかどうかは本 Issue の範囲と重なる
   (2026-10-30 に ISSUE-139 で同ファイルを撤去したので、取り込むかの問いは無くなった)

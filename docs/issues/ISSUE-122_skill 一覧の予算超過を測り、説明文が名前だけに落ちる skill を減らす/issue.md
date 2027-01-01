@@ -33,5 +33,5 @@ Claude Code は skill の一覧にコンテキストの1%の予算を持ち、�
 ## 関連
 
 - ISSUE-150: apm の flat 分解による二重登録 (Issue 40 からまとめた)
-- ISSUE-90: apm の依存が持ち込む常時ロード層の検知
+- ISSUE-90: apm の依存が持ち込む常時ロード層の検知 (ISSUE-150 へまとめた)
 - ISSUE-114: plugin の説明文も config-guard の予算の外で載る

@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # shellcheck を dev(brew) と同 version に pin する。ランナー同梱版は古く
-      # 同じコードでも警告集合が変わり (SC2120 の FP 等)、pin しないと dev 緑 / CI 赤の skew になる。
+      # 同じコードでも警告集合が変わり、pin しないと dev 緑 / CI 赤の skew になる。
       - name: Install shellcheck
         run: |
           shellcheck_version="0.12.0" # 開発機と揃える

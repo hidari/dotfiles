@@ -76,9 +76,9 @@ classic だけを見ると今も 404 なので、上の判定手順を使わな�
 
 - Issue 37。必須ステータスチェックを入れると、ツール取得の一時障害がそのままマージのブロックに
   なる。着手順に影響する
-- ISSUE-54 が gitleaks の検出網の穴を扱う。うち 1 件は merge commit の内容が CI の走査から
+- ISSUE-54 (closed) が gitleaks の検出網の穴を扱った。うち 1 件は merge commit の内容が CI の走査から
   漏れる問題で、本 Issue の「Allow merge commits を OFF にする」が入口を塞ぐのに対し、
-  そちらは検査側の層を足す。両方あって多層になるので、どちらかで代替しない
+  そちらは検査側の層を足した。両方あって多層になるので、どちらかで代替しない
 - agentic-coding-tools の ISSUE-48: 保護ブランチの判定手順が in-repo-issue skill の
   ライフサイクル節の内側にあり、Issue を扱っていない文脈からは到達しない。この Issue が
   ruleset を足すほど classic API だけの判定は外れるので、手順へ入る辺はあちらが作る
