@@ -55,11 +55,20 @@ setup_test_home() {
     mkdir -p "$TEST_HOME/.local/bin"
 }
 
+# テストが作った一時ディレクトリを削除する。空の引数と存在しないパスでは何もしない。
+# 消す前に外へ出る。テストが中へ cd したまま終わると存在しない cwd が残り、そこで起きる
+# シェルが getcwd に失敗して、macOS では stderr へ警告を出す (テストは通る)。
+remove_test_dir() {
+    local dir="$1"
+    if [ -n "$dir" ] && [ -d "$dir" ]; then
+        cd "$TEST_DIR" || return 1
+        rm -rf "$dir"
+    fi
+}
+
 # テスト用の仮想ホームディレクトリを削除
 teardown_test_home() {
-    if [ -n "$TEST_HOME" ] && [ -d "$TEST_HOME" ]; then
-        rm -rf "$TEST_HOME"
-    fi
+    remove_test_dir "$TEST_HOME"
 }
 
 # =============================================================================
@@ -221,9 +230,10 @@ load_raycast_toggle_functions() {
 }
 
 # 指定ディレクトリを cwd にして run を実行し、元の cwd へ戻す。
-# cwd を戻さないと teardown_test_home が作業中のディレクトリごと削除し、後続テストが
-# 存在しない cwd を引きずって git 探索の結果が揺れる。復元忘れを 1 件でも作らないよう
-# ヘルパ側に閉じる。run と同じく status / output はグローバルに残る。
+# cwd を戻さないと、同じテストの残りの行が切り替え先を cwd にしたまま走る。切り替え先は
+# 後片付けで消えるディレクトリなので、独自に消す teardown が外へ出忘れると存在しない cwd が
+# 残る (remove_test_dir は消す前に外へ出る)。復元忘れを 1 件でも作らないようヘルパ側に
+# 閉じる。run と同じく status / output はグローバルに残る。
 run_in_dir() {
     local dir="$1"
     shift

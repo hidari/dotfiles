@@ -110,7 +110,7 @@ Issue 43 が挙げる書き換えコストの原因を、直近のクローズ (
 | 群 | 指す Issue |
 | --- | --- |
 | zsh 層 | Issue 11、Issue 12、Issue 34、ISSUE-69 |
-| CI の安定性 | Issue 37 |
+| CI の安定性 | Issue 37、ISSUE-151 |
 | Raycast | Issue 22、Issue 23 |
 | PowerShell | Issue 27、Issue 28 |
 | コンテナ | ISSUE-118、ISSUE-127、ISSUE-143 |
@@ -152,6 +152,12 @@ Issue 43 が挙げる書き換えコストの原因を、直近のクローズ (
   `git show <ref>:<path>` で読む。数えた SHA は「件数の推移」節に残す。並行するセッションが上流の
   作業ツリーを feature ブランチへ切り替えていると、その枝でだけ status が動いた Issue の分がずれる
   (2026-09-17 に実例がある)
+
+### 割り当ての検算 (2027-01-02、ISSUE-151 の起票の後)
+
+dotfiles の active な Issue は77件 (open が75件、in_progress が2件) で、その全件がいずれかのマイルストーンへ入ることを、この変更のインデックスで数えて確かめた。M7 の「CI の安定性」の群は2件になり、ほかのマイルストーンと群の件数は下の検算から動いていない。表の腐りは0件、未割り当てはこの Issue 自身の1件だけだった。対照として、表を直す前のインデックス (ISSUE-151 のディレクトリは入っている) で同じ検算を回すと、未割り当てに ISSUE-151 が加わって2件になった。
+
+下の検算からの動きは、ISSUE-151 を起票した PR で表へ足したこと。所属はユーザーが Claude に任せ、早めに着手できるところという希望だった。ISSUE-151 は CI の道具の pin が開発機の版からずれたことを告げる Issue で、開発機と CI で検査の結果が食い違うのを防ぐ。主題が CI の安定性で、M7 は群のあいだに依存が無いので、この群へ入れた。検査を SessionStart のプローブにする案を採るときだけ ISSUE-83 と ISSUE-71 が先に効き (順序制約表)、ほかの案なら先行する Issue を待たずに着手できる。ほかの Issue との前後を決める着手順の裁定は出ていない。
 
 ### 割り当ての検算 (2027-01-01、ISSUE-150 の起票の後)
 
@@ -584,6 +590,8 @@ canonical で、マイルストーン表と細分表は所属だけを持つ。
 | ISSUE-83 | ISSUE-101 (SessionStart で告げる形を採るときだけ) | プローブが逐次に走り、待ち時間の上限が積み上がる |
 | ISSUE-71 | ISSUE-97 (SessionStart で告げる形を採るときだけ) | SessionStart の告知が subagent へ届かない |
 | ISSUE-71 | ISSUE-101 (SessionStart で告げる形を採るときだけ) | SessionStart の告知が subagent へ届かない |
+| ISSUE-83 | ISSUE-151 (SessionStart で告げる形を採るときだけ) | プローブが逐次に走り、待ち時間の上限が積み上がる |
+| ISSUE-71 | ISSUE-151 (SessionStart で告げる形を採るときだけ) | SessionStart の告知が subagent へ届かない |
 | agentic-coding-tools の ISSUE-47 | ISSUE-100 (同時が自然) | 起動数の写しの置き場が、テンプレート化で動く |
 | ISSUE-118 | ISSUE-127 のコンテナランタイムを決めるタスク | 砂箱を載せるランタイムは移行の結論に従う |
 | ISSUE-53 | agentic-coding-tools の ISSUE-32 の実地確認タスク | 層 3 のスイープが完成してから、規模の小さい配布先から取り付けを通す |
