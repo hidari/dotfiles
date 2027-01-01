@@ -1,5 +1,6 @@
 ---
 status: open
+priority: low
 ---
 
 # chore: コンテナランタイムを OrbStack から apple/container へ移せるか確かめる

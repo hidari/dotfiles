@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # feat: gh を持ち主ごとの fine-grained トークンで動かし書き込みだけ承認つきで昇格する

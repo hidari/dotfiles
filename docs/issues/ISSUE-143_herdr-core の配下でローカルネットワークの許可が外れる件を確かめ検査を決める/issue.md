@@ -1,5 +1,6 @@
 ---
 status: open
+priority: low
 ---
 
 # chore: herdr-core の配下でローカルネットワークの許可が外れる件を確かめ検査を決める

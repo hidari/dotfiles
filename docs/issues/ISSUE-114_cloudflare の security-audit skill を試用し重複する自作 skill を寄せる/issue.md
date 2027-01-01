@@ -1,5 +1,6 @@
 ---
 status: open
+priority: low
 ---
 
 # refactor: cloudflare の security-audit skill を試用し重複する自作 skill を寄せる
@@ -137,6 +138,7 @@ security-audit を残すと Hidari が決めた。claude-security との比較�
 - [ ] 出力先を上流の規則に合わせる見取り図の方針を、監査の記録をリポジトリ内に置く雛形を見て見直すかを決める
 - [ ] 寄せたあとの pin を dotfiles の `home/apm.yml` で更新する
 - [ ] 「回すときに決めておくこと」の置き場を決める。今はこの Issue にしか無く、skill を使う場面 (ほかのリポジトリのセッションを含む) では読まれない
+- [ ] 指摘を確定まで進めるための砂箱イメージが要るかを決める。要件と作り方の候補は ISSUE-127 が持つ。ランタイムは ISSUE-118 の結論に従う (ISSUE-127 から)
 
 ## 関連
 

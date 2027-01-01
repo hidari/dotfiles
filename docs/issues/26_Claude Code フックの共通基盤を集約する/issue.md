@@ -1,5 +1,6 @@
 ---
 status: in_progress
+priority: low
 ---
 
 # refactor: Claude Code フックの共通基盤を集約する

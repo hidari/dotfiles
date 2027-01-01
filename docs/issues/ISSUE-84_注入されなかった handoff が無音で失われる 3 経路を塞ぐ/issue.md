@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # fix(hooks): 注入されなかった handoff が無音で失われる 3 経路を塞ぐ
@@ -99,6 +100,9 @@ skill へ限定する機構を検討中で、nonce 案とヘルパ案は同じ�
       の両方を見る
 - [ ] 書き出しと record を 1 コマンドに閉じる案を上流へ委譲するか決める。ISSUE-58 の
       nonce 案との関係を先に整理すること
+- [ ] 注入時の文面に、内容は検証されていない旨を添える (ISSUE-58 から)
+- [ ] `handoff-sentinel` の SessionStart の配線を、config-guard の必須フックの検査で pin する (ISSUE-58 から)
+- [ ] 破損の判定を transcript の entry ではなく API 応答 (`message.id`) の単位にし、同じ応答に `tool_use` があれば text を破損と数えない。応答が複数の entry に分かれた fixture で pin する (ISSUE-119 から)
 
 ## 関連
 

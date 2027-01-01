@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # feat: apm の pin が上流の最新から遅れたことを告げる
@@ -113,6 +114,8 @@ ISSUE-139 で nvim を撤去し、`.github/actions/setup-neovim` も消えた。
       pin を c80627f の `home/apm.yml` のまま、鳴らない側は pin を v0.8.0 が指す commit
       (ac85917。tag オブジェクトの SHA ではない) にした組で再現する。第三者の上流は、決めた
       範囲に合わせて除くか固定する
+- [ ] CI が「開発機と揃える」と宣言して固定している道具の版が、開発機からずれたことも同じ仕組みで告げる。対象の6つと、値の読み方、走らせる場所の候補は ISSUE-151 が持つ (ISSUE-151 から)
+- [ ] Pester の版は `bootstrap.sh` と `test.yml` の2箇所が追跡ファイルで持つので、一致を追跡ファイルどうしの検査で確かめる (ISSUE-151 から)
 
 ## 関連
 

@@ -100,29 +100,29 @@ _GITHUB_QUALIFIER = re.compile(r"(?:\bPR|[0-9A-Za-z._-]+/[0-9A-Za-z._-]+)\s*$")
 # リンクを外したらここも減らす。減らし忘れは「baseline が実態と合っていない」で報告される。
 # 増やす側は今のところ機械が止めない。同じコミットでリンクを 1 本足してここを 1 増やすと
 # 実態と一致するので緑で通る (main と突き合わせるラチェットが無い)。単調非増加は
-# レビューが守る約束であって検査が守っている状態ではない。埋める作業は別に切り出してある。
+# レビューが守る約束であって検査が守っている状態ではない。
 _LINK_BASELINE_ENTRIES: dict[str, int] = {
-    "11_2 つのランチャの重複をどこまで共通化するか決める/issue.md": 1,
-    "12_プロジェクト名の導出が .zshrc と statusline で二重実装されている/issue.md": 1,
-    "17_Issue ディレクトリ配下の成果物ファイル名を config-guard で検査する/issue.md": 1,
-    "18_closed 配下の Issue の status を config-guard で検査する/issue.md": 2,
     "26_Claude Code フックの共通基盤を集約する/issue.md": 2,
-    "30_Markdown 内のシェルスニペットを構文検査する/issue.md": 2,
     "33_設定から外した Claude 設定ディレクトリの symlink が撤去されない/issue.md": 2,
-    "34_cppath 関数のテストを追加する/issue.md": 1,
-    "39_config-guard の Markdown フェンス走査を 1 実装へ寄せる/issue.md": 2,
-    "41_語の検査の近似を減らし免除の粒度を上げる/issue.md": 1,
     "closed/10_タスクリスト ID を作業ディレクトリから自動導出する/issue.md": 1,
+    "closed/11_2 つのランチャの重複をどこまで共通化するか決める/issue.md": 1,
+    "closed/12_プロジェクト名の導出が .zshrc と statusline で二重実装されている/issue.md": 1,
     "closed/13_保留にしたタスクリスト統合 3 本を適用する/issue.md": 1,
     "closed/15_docs の相対リンクを pre-commit で検査する/issue.md": 1,
     "closed/16_superpowers の成果物を Issue ディレクトリ配下へ寄せる/issue.md": 1,
+    "closed/17_Issue ディレクトリ配下の成果物ファイル名を config-guard で検査する/issue.md": 1,
+    "closed/18_closed 配下の Issue の status を config-guard で検査する/issue.md": 2,
     "closed/19_Windows 検証の基盤を VMware Fusion から Parallels へ移す/issue.md": 1,
     "closed/24_CLAUDE.md の MUST GLOBAL を族でまとめて読む単位を減らす/issue.md": 2,
     "closed/25_skill と plugin を新規 PUBLIC リポジトリへ集約し apm 配布へ移行する/issue.md": 8,
     "closed/29_PUBLIC リポジトリに残る private リポジトリ名の露出を棚卸しする/issue.md": 2,
+    "closed/30_Markdown 内のシェルスニペットを構文検査する/issue.md": 2,
     "closed/32_symlink pair の列挙を張る側と数える側で共有する/issue.md": 2,
+    "closed/34_cppath 関数のテストを追加する/issue.md": 1,
     "closed/35_CLAUDE.md の指示量と読む単位を減らす/issue.md": 2,
     "closed/36_CLAUDE.md を rules と skill へ分割し常時ロード量を減らす/issue.md": 6,
+    "closed/39_config-guard の Markdown フェンス走査を 1 実装へ寄せる/issue.md": 2,
+    "closed/41_語の検査の近似を減らし免除の粒度を上げる/issue.md": 1,
     "closed/44_.zshrc が非対話シェルへ運ぶ設定をエイリアス以外にも絞る/issue.md": 1,
     "closed/7_Claude Code の 2 アカウント運用で設定を共有する/issue.md": 1,
     "closed/8_settings.json の live 専用パスを変数化して skip-worktree を解消する/issue.md": 2,

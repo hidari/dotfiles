@@ -1,5 +1,6 @@
 ---
 status: open
+priority: high
 ---
 
 # PUBLIC リポジトリに露出している個人情報と private リポジトリ情報を棚卸しする
@@ -211,6 +212,8 @@ Actions のログ・API 経由の参照は force push 後も残りうる。
   - [ ] PUBLIC であることに頼っている経路 (匿名の clone や raw の URL で dotfiles を読むもの) を棚卸しする
   - [ ] PRIVATE にしても、既に公開した履歴は戻らないことを前提に、守れるのはこれから足す分だけだと比較に書く
   - [ ] 公開のまま、守りの穴の詳しい記述だけを非公開の置き場へ移す中間の案と比べる
+- [ ] コミットの author と committer に実アドレスが入っても検査に掛からない穴を塞ぐ。検査の置き場、gitleaks の allowlist へ noreply 形を足すか、ほかのマシンへの配り方を決める (ISSUE-87 から)
+- [ ] コミットメッセージと tagger の面の扱いを決める (ISSUE-87 から)
 
 ## 関連
 

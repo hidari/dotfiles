@@ -1,5 +1,6 @@
 ---
 status: open
+priority: low
 ---
 
 # feat: GitHub Repository Rulesets を導入する

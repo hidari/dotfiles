@@ -1,5 +1,6 @@
 ---
 status: open
+priority: high
 ---
 
 # depends: apm を 1.0 系へ移行し plugin の配置の変化に合わせる
@@ -43,6 +44,8 @@ Homebrew の apm は 1.0.2 まで進んでいるが、dotfiles は 0.34.0 のま
 - [ ] 既存の展開物をどかして入れ直す手順を bootstrap に持たせるかを決め、新しいマシンの bootstrap が通ることを確かめる
 - [ ] 移行が済むまでのあいだ、新しいマシンで apm が 1.0 系で入る経路を塞ぐかを決める
 - [ ] 移行のあとで mizchi/skills の apm-usage の pin を上げる
+- [ ] 移行のあと、新しいセッションで command と agent の登録が1経路になったことを実測する。平たく展開された側が残るなら、消す後始末を入れる (Issue 40 から。調査の結果は Issue 40 が持つ)
+- [ ] 移行後の展開物に、常時読み込まれる指示ファイル (`CLAUDE.md` / `AGENTS.md` / `GEMINI.md`) が入っていないことを確かめる (ISSUE-90 から)
 
 ## 関連
 

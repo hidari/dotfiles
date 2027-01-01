@@ -1,5 +1,6 @@
 ---
 status: open
+priority: medium
 ---
 
 # ci: ツール取得の一時障害で CI が落ちるのを減らす
