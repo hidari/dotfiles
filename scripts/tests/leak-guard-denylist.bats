@@ -53,8 +53,7 @@ EOF
 @test "stops with rc 2 when the denylist variable does not reach the hook" {
     install_fake_checker 0
 
-    cd "$REPO"
-    run --separate-stderr "$LEAK_GUARD_HOOK"
+    run_in_dir "$REPO" --separate-stderr "$LEAK_GUARD_HOOK"
 
     [ "$status" -eq 2 ]
     # 抜け方を止めた場所で示す。hook id を変えたらここも変わる
@@ -69,8 +68,7 @@ EOF
     install_fake_checker 2
     export LEAK_GUARD_DENYLIST=""
 
-    cd "$REPO"
-    run "$LEAK_GUARD_HOOK"
+    run_in_dir "$REPO" "$LEAK_GUARD_HOOK"
 
     [ "$status" -eq 2 ]
     [ "$(cat "$CALLS")" = "--check" ]
@@ -83,8 +81,7 @@ EOF
         rm -f "$CALLS"
         install_fake_checker "$rc"
 
-        cd "$REPO"
-        run "$LEAK_GUARD_HOOK"
+        run_in_dir "$REPO" "$LEAK_GUARD_HOOK"
 
         [ "$status" -eq "$rc" ]
         [ "$(cat "$CALLS")" = "--check" ]
@@ -96,8 +93,7 @@ EOF
     export LEAK_GUARD_DENYLIST="$WORK/list.txt"
     mkdir -p "$REPO/sub/dir"
 
-    cd "$REPO/sub/dir"
-    run "$LEAK_GUARD_HOOK"
+    run_in_dir "$REPO/sub/dir" "$LEAK_GUARD_HOOK"
 
     [ "$status" -eq 0 ]
     [ "$(cat "$CALLS")" = "--check" ]
@@ -108,11 +104,13 @@ EOF
     # 誰も気づかない
     export LEAK_GUARD_DENYLIST="$WORK/list.txt"
 
-    cd "$REPO"
-    run "$LEAK_GUARD_HOOK"
+    run_in_dir "$REPO" --separate-stderr "$LEAK_GUARD_HOOK"
 
     # python3 が対象を開けないときの rc。入口が存在しないとき (127) と区別する
     [ "$status" -eq 2 ]
+    # rc 2 は checker がリストを読めないときにも返る。止めたのが python3 であることを文面で見る
+    assert_contains "$stderr" "can't open file"
+    assert_contains "$stderr" "$CHECKER_REL"
 }
 
 # 本物の checker を通す。陽性の検体で止まり、陰性の側で通ることを両方見る。
@@ -133,8 +131,7 @@ live_setup() {
     printf 'note %s here\n' "$WORD" > "$REPO/b.txt"
     git -C "$REPO" add b.txt
 
-    cd "$REPO"
-    run --separate-stderr "$LEAK_GUARD_HOOK"
+    run_in_dir "$REPO" --separate-stderr "$LEAK_GUARD_HOOK"
 
     [ "$status" -eq 1 ]
     # 語そのものは出力に出ない (座標だけを出す checker の約束が入口で壊れていない)
@@ -145,8 +142,7 @@ live_setup() {
 @test "live: the real checker passes and reports what it scanned when nothing is listed" {
     live_setup
 
-    cd "$REPO"
-    run --separate-stderr "$LEAK_GUARD_HOOK"
+    run_in_dir "$REPO" --separate-stderr "$LEAK_GUARD_HOOK"
 
     [ "$status" -eq 0 ]
     # rc 0 だけでは「見て 0 件」と「見ていない」が区別できない。走査した件数まで pin する

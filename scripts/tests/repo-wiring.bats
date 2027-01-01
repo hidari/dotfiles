@@ -32,8 +32,7 @@ teardown() {
     mkdir -p "$other"
     git -C "$other" init -q .
 
-    cd "$TARGET"
-    run "$WIRING" "$other"
+    run_in_dir "$TARGET" "$WIRING" "$other"
 
     [ "$status" -eq 0 ]
     [ "$(readlink "$other/.hidari/private-ops")" = "$OPS" ]
@@ -41,9 +40,7 @@ teardown() {
 
 @test "repo-wiring refuses when the ops path cannot be derived" {
     # 導出元が無い場所で省略したとき、空の OPS のまま進まないこと。
-    cd "$TEST_HOME"
-
-    run "$WIRING" "$TARGET"
+    run_in_dir "$TEST_HOME" "$WIRING" "$TARGET"
 
     [ "$status" -ne 0 ]
     assert_contains "$output" "--ops"
@@ -53,8 +50,7 @@ teardown() {
     "$WIRING" --ops "$OPS" "$TARGET"
     printf 'repo\n' > "$TEST_HOME/repos.txt"
 
-    cd "$TARGET"
-    run "$WIRING" --check --list "$TEST_HOME/repos.txt"
+    run_in_dir "$TARGET" "$WIRING" --check --list "$TEST_HOME/repos.txt"
 
     [ "$status" -eq 0 ]
     assert_contains "$output" "ok: repo"
@@ -198,8 +194,7 @@ teardown() {
     printf 'repo\n' > "$TEST_HOME/repos.txt"
     mkdir -p "$TEST_HOME/elsewhere"
 
-    cd "$TEST_HOME/elsewhere"
-    run "$WIRING" --check --ops "$OPS" --list "$TEST_HOME/repos.txt"
+    run_in_dir "$TEST_HOME/elsewhere" "$WIRING" --check --ops "$OPS" --list "$TEST_HOME/repos.txt"
 
     [ "$status" -eq 0 ]
     assert_contains "$output" "ok: repo"
