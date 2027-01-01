@@ -6,7 +6,6 @@ runs:
   steps:
     # enable-cache は既定の auto に任せる。明示の true は、キャッシュ汚染を避けるために auto が
     # キャッシュを止めるイベント (pull_request_target など) でもキャッシュを使ってしまう。
-    # uv のマニフェスト (uv.ndjson) の取得は、接続の失敗なら setup-uv 自身がバックオフ付きで
-    # 再試行し、それでも失敗するか HTTP のエラー応答が返れば、既定の取得元 (Astral のミラー) から
-    # GitHub へ1回切り替えるので、自前の再試行は足さない (HTTP のエラー応答は同じ URL へは再試行されない)
+    # uv のマニフェスト (uv.ndjson) の取得は setup-uv 自身が再試行と取得元の切り替えを持つので、
+    # 自前の再試行は足さない。
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
