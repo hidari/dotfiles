@@ -27,7 +27,7 @@ Homebrew の apm は 1.0.2 まで進んでいるが、dotfiles は 0.34.0 のま
 
 - dotfiles は `home/` を apm のプロジェクトにして、`~/.claude/skills` を `home/.claude/skills` への symlink にすることで user スコープの skill として配っている。native plugin が「プロジェクトのルートで始めたセッション」を条件にするなら、この作りでは plugin が user スコープへ届かない。届くかどうかは試していない
 - `.claude/settings.json` に宣言が書かれる。dotfiles の `home/.claude/settings.json` は追跡下にあり、両アカウントの live の設定でもあるので、apm が書き換えると追跡ファイルが変わる
-- pre-commit の hook、bats、config-guard の検査が、`home/.claude/skills/dev-workflow/…` のパスを直接指している。Codex が読む `~/.agents/skills` も `home/.claude/skills` への symlink で、plugin の分はそこから外れる
+- pre-commit の hook (`.pre-commit-config.yaml` と `scripts/leak-guard/denylist-check.sh`) と bats が、`home/.claude/skills/dev-workflow/…` のパスを直接指している。config-guard は `home/.claude/skills/*/SKILL.md` を走査している。Codex が読む `~/.agents/skills` も `home/.claude/skills` への symlink で、plugin の分はそこから外れる
 - Issue 40 が扱う二重登録は、0.34.0 が plugin を2経路 (丸ごとのコピーと平たい分解) で展開することが原因だった。1.0 系はこの展開をやめるので、移行すれば原因ごと変わる。先に Issue 40 を 0.34.0 の前提で直すと、移行で捨てる作業になる
 
 ## 見送ったこと

@@ -136,6 +136,7 @@ security-audit を残すと Hidari が決めた。claude-security との比較�
 - [ ] Claude Code で回す薄い runner (「full audit の試用記録」節の提案) を一緒に委譲するかを決める。上流が `delegate/run-agents.cjs` を持つようになったので、まずそれで足りるかを見る
 - [ ] 出力先を上流の規則に合わせる見取り図の方針を、監査の記録をリポジトリ内に置く雛形を見て見直すかを決める
 - [ ] 寄せたあとの pin を dotfiles の `home/apm.yml` で更新する
+- [ ] 「回すときに決めておくこと」の置き場を決める。今はこの Issue にしか無く、skill を使う場面 (ほかのリポジトリのセッションを含む) では読まれない
 
 ## 関連
 
