@@ -330,7 +330,7 @@ def test_通常ファイルが_symlink_の代わりに置かれていれば沈�
     """
     root = _repo(tmp_path, monkeypatch)
     (root / ".hidari").mkdir()
-    (root / ".hidari" / "private-ops").write_text("")
+    (root / ".hidari" / "private-ops").write_text("", encoding="utf-8")
 
     result = guard_probes.probe_private_ops()
 

@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import json
 import plistlib
-import subprocess
-import sys
 import time
 from pathlib import Path
 from types import ModuleType
@@ -20,7 +18,7 @@ from typing import Any
 
 import guard_probes
 import pytest
-from conftest import HOOKS_DIR, REPO_ROOT, load_module
+from conftest import REPO_ROOT, load_module, run_guard_health
 
 NOW = 1_761_100_000
 DAY = 86_400
@@ -240,19 +238,6 @@ def test_既定の時刻は実時間(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert "判定が止まっている" in result.detail
 
 
-def _run_guard_health(home: Path) -> str:
-    proc = subprocess.run(
-        [sys.executable, str(HOOKS_DIR / "guard-health.py")],
-        input="{}",
-        capture_output=True,
-        text=True,
-        env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
-        check=True,
-        timeout=60,
-    )
-    return proc.stdout
-
-
 def test_guard_health_を別プロセスで起動すると旧_pin_の遅れを告げる(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -261,10 +246,10 @@ def test_guard_health_を別プロセスで起動すると旧_pin_の遅れを�
     _status(home, fetched_at=int(time.time()))
 
     _pin(home, '[tools]\nnode = "24.18.0"\n')
-    old = json.loads(_run_guard_health(home))
+    old = json.loads(run_guard_health(home))
     assert "[node-security]" in old["systemMessage"]
     assert "24.18.1, 24.22.1" in old["hookSpecificOutput"]["additionalContext"]
 
     _pin(home, '[tools]\nnode = "24.22.1"\n')
-    current = _run_guard_health(home)
+    current = run_guard_health(home)
     assert "[node-security]" not in current

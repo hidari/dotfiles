@@ -65,6 +65,23 @@ def load_module(path: Path) -> ModuleType:
     return module
 
 
+def run_guard_health(home: Path) -> str:
+    """guard-health.py を SessionStart と同じ形 (別プロセス、stdin に JSON) で起動する。
+
+    環境を HOME と最小の PATH だけにするのは、テストを走らせているセッションの環境変数が
+    プローブの判定へ混ざらないようにするため。
+    """
+    return subprocess.run(
+        [sys.executable, str(HOOKS_DIR / "guard-health.py")],
+        input="{}",
+        capture_output=True,
+        text=True,
+        env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
+        check=True,
+        timeout=60,
+    ).stdout
+
+
 def make_git_repo(path: Path) -> Path:
     """使い捨ての git リポジトリを 1 つ作って返す。
 

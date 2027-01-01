@@ -11,18 +11,17 @@ DB の形は pre-commit が決める。ここで作る DB の CREATE 文は pre-
 
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 import sqlite3
 import subprocess
-import sys
+import time
 from contextlib import closing
 from pathlib import Path
 
 import guard_probes
 import pytest
-from conftest import HOOKS_DIR
+from conftest import run_guard_health
 
 # pre-commit 4.7.0 の store.py が DB を作るときの文
 _CREATE_REPOS = (
@@ -44,6 +43,11 @@ def _home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("PRE_COMMIT_HOME", raising=False)
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
     return home
+
+
+def _default_store(home: Path) -> Path:
+    """環境変数が無いときに pre-commit が使う置き場。"""
+    return home / ".cache" / "pre-commit"
 
 
 def _store(root: Path, rows: dict[str, bool]) -> Path:
@@ -70,16 +74,12 @@ def test_DB_が無ければ健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert result.detail == ""
 
 
-def test_全行の展開先が在れば健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("rows", [{"v5": True, "v6": True}, {}], ids=["all-present", "no-rows"])
+def test_展開先を失った行が無ければ健全(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rows: dict[str, bool]
+) -> None:
     home = _home(tmp_path, monkeypatch)
-    _store(home / ".cache" / "pre-commit", {"v5": True, "v6": True})
-
-    assert guard_probes.probe_pre_commit_cache().healthy is True
-
-
-def test_行が無ければ健全(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    home = _home(tmp_path, monkeypatch)
-    _store(home / ".cache" / "pre-commit", {})
+    _store(_default_store(home), rows)
 
     assert guard_probes.probe_pre_commit_cache().healthy is True
 
@@ -88,7 +88,7 @@ def test_展開先を失った行があれば件数と直し方を添えて沈�
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home = _home(tmp_path, monkeypatch)
-    store = _store(home / ".cache" / "pre-commit", {"v4": False, "v5": True, "v6": False})
+    store = _store(_default_store(home), {"v4": False, "v5": True, "v6": False})
 
     result = guard_probes.probe_pre_commit_cache()
 
@@ -107,7 +107,7 @@ def test_沈黙の文面は一時キャッシュでの迂回を止める(
     セッションが同じ場所で止まった。直し方だけを書くと、迂回のほうが手数が少ないので選ばれる。
     """
     home = _home(tmp_path, monkeypatch)
-    _store(home / ".cache" / "pre-commit", {"v5": False})
+    _store(_default_store(home), {"v5": False})
 
     detail = guard_probes.probe_pre_commit_cache().detail
 
@@ -119,29 +119,45 @@ def test_展開先が通常ファイルに置き換わっていても沈黙(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home = _home(tmp_path, monkeypatch)
-    store = _store(home / ".cache" / "pre-commit", {"v5": False})
+    store = _store(_default_store(home), {"v5": False})
     (store / "repov5").write_text("", encoding="utf-8")
 
     assert guard_probes.probe_pre_commit_cache().healthy is False
 
 
-@pytest.mark.parametrize(
-    ("variable", "relative"),
-    [("PRE_COMMIT_HOME", "elsewhere"), ("XDG_CACHE_HOME", "xdg/pre-commit")],
-)
-def test_置き場は_pre_commit_と同じ環境変数で決まる(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str, relative: str
+def test_展開先が文字列でない行も欠落として数える(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """既定の置き場が健全でも、pre-commit が実際に使う置き場が壊れていれば沈黙する。"""
+    """SQLite は列の型を強制しないので、TEXT の列にも BLOB が入る。パスとして扱えない値は欠落。"""
     home = _home(tmp_path, monkeypatch)
-    _store(home / ".cache" / "pre-commit", {"v5": True})
-    store = _store(tmp_path / relative, {"v5": False})
-    monkeypatch.setenv(variable, str(tmp_path / relative.split("/")[0]))
+    store = _store(_default_store(home), {"v5": True})
+    with closing(sqlite3.connect(store / "db.db")) as db:
+        db.execute("INSERT INTO repos VALUES (?, 'v6', X'00FF')", (_HOOKS_REPO,))
+        db.commit()
 
     result = guard_probes.probe_pre_commit_cache()
 
     assert result.healthy is False
-    assert str(store / "db.db") in result.detail
+    assert "2 行のうち 1 行" in result.detail
+
+
+@pytest.mark.parametrize(
+    ("variable", "value", "store"),
+    [("PRE_COMMIT_HOME", "elsewhere", "elsewhere"), ("XDG_CACHE_HOME", "xdg", "xdg/pre-commit")],
+)
+def test_置き場は_pre_commit_と同じ環境変数で決まる(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str, value: str, store: str
+) -> None:
+    """既定の置き場が健全でも、pre-commit が実際に使う置き場が壊れていれば沈黙する。"""
+    home = _home(tmp_path, monkeypatch)
+    _store(_default_store(home), {"v5": True})
+    _store(tmp_path / store, {"v5": False})
+    monkeypatch.setenv(variable, str(tmp_path / value))
+
+    result = guard_probes.probe_pre_commit_cache()
+
+    assert result.healthy is False
+    assert str(tmp_path / store / "db.db") in result.detail
 
 
 def test_PRE_COMMIT_HOME_は_XDG_CACHE_HOME_より優先される(
@@ -159,51 +175,112 @@ def test_PRE_COMMIT_HOME_は_XDG_CACHE_HOME_より優先される(
 def test_空の環境変数は未設定として扱う(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """pre-commit は `or` で畳むので、空文字列は既定の置き場へ落ちる。"""
     home = _home(tmp_path, monkeypatch)
-    _store(home / ".cache" / "pre-commit", {"v5": False})
+    _store(_default_store(home), {"v5": False})
     monkeypatch.setenv("PRE_COMMIT_HOME", "")
     monkeypatch.setenv("XDG_CACHE_HOME", "")
 
     assert guard_probes.probe_pre_commit_cache().healthy is False
 
 
-def test_DB_として読めなければ沈黙(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    home = _home(tmp_path, monkeypatch)
-    store = home / ".cache" / "pre-commit"
-    store.mkdir(parents=True)
-    (store / "db.db").write_bytes(b"not a sqlite database" * 64)
+def test_置き場のパスに_URI_の区切り文字があっても同じ_DB_を開く(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DB は URI で開く。`?` `#` `%` を素通しにすると、別のパスとして解釈される。
+
+    壊れた行の件数まで見るのは、開けなかったときも沈黙にはなるため。件数が合っていれば、
+    意図した DB を読めている。
+    """
+    _home(tmp_path, monkeypatch)
+    store = _store(tmp_path / "a b#c?d%41e", {"v4": True, "v5": False})
+    monkeypatch.setenv("PRE_COMMIT_HOME", str(store))
 
     result = guard_probes.probe_pre_commit_cache()
 
     assert result.healthy is False
-    assert "読めない" in result.detail
+    assert "2 行のうち 1 行" in result.detail
 
 
-def test_repos_表が無ければ沈黙(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [(b"not a sqlite database" * 64, "SQLITE_NOTADB"), (b"", "SQLITE_ERROR")],
+    ids=["not-a-database", "no-repos-table"],
+)
+def test_読めない_DB_は理由の名前を添えて沈黙(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes, reason: str
+) -> None:
     """空のファイルは SQLite として開けるが、pre-commit は表を作り直さないので止まる。"""
     home = _home(tmp_path, monkeypatch)
-    store = home / ".cache" / "pre-commit"
+    store = _default_store(home)
     store.mkdir(parents=True)
-    (store / "db.db").touch()
+    (store / "db.db").write_bytes(content)
 
     result = guard_probes.probe_pre_commit_cache()
 
     assert result.healthy is False
-    assert "読めない" in result.detail
+    assert f"読めない ({reason})" in result.detail
 
 
-def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def test_読めない理由に_DB_の中身を載せない(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """列が UTF-8 として読めないとき、例外の文面は列の値をそのまま含む。
+
+    沈黙の文面はセッションの文脈へ入るので、DB を書ける者が文面を決められる経路になる。
+    理由は種類の名前だけを載せる。
+    """
+    home = _home(tmp_path, monkeypatch)
+    store = _store(_default_store(home), {"v5": True})
+    with closing(sqlite3.connect(store / "db.db")) as db:
+        # "/injected" の後ろに、UTF-8 として不正な 1 バイトを置く
+        db.execute(
+            "INSERT INTO repos VALUES (?, 'v6', CAST(X'2F696E6A6563746564FF' AS TEXT))",
+            (_HOOKS_REPO,),
+        )
+        db.commit()
+
+    result = guard_probes.probe_pre_commit_cache()
+
+    assert result.healthy is False
+    assert "読めない (OperationalError)" in result.detail
+    assert "injected" not in result.detail
 
 
-def test_プローブは置き場を書き換えない(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_書き込み中で読めない_DB_は健全として扱う(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """排他ロックは pre-commit が DB を使っている合図で、壊れている証拠ではない。
+
+    読めないことを沈黙にすると、使用中の健全な DB を消すよう勧めることになる。ロックが外れた
+    あとのセッションが測り直すので、ここでは判定を見送る。待つ時間も短く切る。SQLite の既定は
+    5 秒で、フックに許された時間の半分を使う。
+    """
+    home = _home(tmp_path, monkeypatch)
+    store = _store(_default_store(home), {"v5": False})
+
+    with closing(sqlite3.connect(store / "db.db", isolation_level=None)) as writer:
+        writer.execute("BEGIN EXCLUSIVE")
+        started = time.monotonic()
+        locked = guard_probes.probe_pre_commit_cache()
+        waited = time.monotonic() - started
+        writer.execute("ROLLBACK")
+
+    assert locked.healthy is True
+    assert waited < 3
+    # ロックが外れれば、同じ DB の欠落を告げる (上の健全が欠落の見落としではないことの対照)
+    assert guard_probes.probe_pre_commit_cache().healthy is False
+
+
+def test_プローブは読めた_DB_を書き換えない(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """告げるだけの層なので、壊れた DB を見つけても直さない。journal も残さない。"""
     home = _home(tmp_path, monkeypatch)
-    store = _store(home / ".cache" / "pre-commit", {"v5": False})
-    before = _digest(store / "db.db")
+    store = _store(_default_store(home), {"v5": False})
+    before = (store / "db.db").read_bytes()
 
     guard_probes.probe_pre_commit_cache()
 
-    assert _digest(store / "db.db") == before
+    assert (store / "db.db").read_bytes() == before
     assert sorted(p.name for p in store.iterdir()) == ["db.db"]
 
 
@@ -212,25 +289,14 @@ def test_guard_health_を別プロセスで起動すると展開先の欠落を�
 ) -> None:
     """実際の消費者 (SessionStart のフック) の側から見る。直したあとは告げない。"""
     home = _home(tmp_path, monkeypatch)
-    store = _store(home / ".cache" / "pre-commit", {"v5": False})
+    store = _store(_default_store(home), {"v5": False})
 
-    def run() -> str:
-        return subprocess.run(
-            [sys.executable, str(HOOKS_DIR / "guard-health.py")],
-            input="{}",
-            capture_output=True,
-            text=True,
-            env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
-            check=True,
-            timeout=60,
-        ).stdout
-
-    broken = json.loads(run())
+    broken = json.loads(run_guard_health(home))
     assert "[pre-commit-cache]" in broken["systemMessage"]
     assert "[pre-commit-cache]" in broken["hookSpecificOutput"]["additionalContext"]
 
     (store / "repov5").mkdir()
-    assert "[pre-commit-cache]" not in run()
+    assert "[pre-commit-cache]" not in run_guard_health(home)
 
 
 @pytest.mark.skipif(shutil.which("pre-commit") is None, reason="pre-commit が PATH に無い")
