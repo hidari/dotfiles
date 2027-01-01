@@ -29,7 +29,7 @@ Homebrew の apm は 1.0.2 まで進んでいるが、dotfiles は 0.34.0 のま
 - dotfiles は `home/` を apm のプロジェクトにして、`~/.claude/skills` を `home/.claude/skills` への symlink にすることで user スコープの skill として配っている。native plugin が「プロジェクトのルートで始めたセッション」を条件にするなら、この作りでは plugin が user スコープへ届かない。届くかどうかは試していない
 - `.claude/settings.json` に宣言が書かれる。dotfiles の `home/.claude/settings.json` は追跡下にあり、両アカウントの live の設定でもあるので、apm が書き換えると追跡ファイルが変わる
 - pre-commit の hook (`.pre-commit-config.yaml` と `scripts/leak-guard/denylist-check.sh`) と bats が、`home/.claude/skills/dev-workflow/…` のパスを直接指している。config-guard は `home/.claude/skills/*/SKILL.md` を走査している。Codex が読む `~/.agents/skills` も `home/.claude/skills` への symlink で、plugin の分はそこから外れる
-- Issue 40 が扱う二重登録は、0.34.0 が plugin を2経路 (丸ごとのコピーと平たい分解) で展開することが原因だった。1.0 系はこの展開をやめるので、移行すれば原因ごと変わる。先に Issue 40 を 0.34.0 の前提で直すと、移行で捨てる作業になる
+- Issue 40 が扱う二重登録は、0.34.0 が plugin を2経路 (丸ごとのコピーと平たい分解) で展開することが原因だった。1.0 系はこの展開をやめるので、移行すれば原因ごと変わる。Issue 40 はこの Issue へまとめた
 
 ## 見送ったこと
 
@@ -44,12 +44,12 @@ Homebrew の apm は 1.0.2 まで進んでいるが、dotfiles は 0.34.0 のま
 - [ ] 既存の展開物をどかして入れ直す手順を bootstrap に持たせるかを決め、新しいマシンの bootstrap が通ることを確かめる
 - [ ] 移行が済むまでのあいだ、新しいマシンで apm が 1.0 系で入る経路を塞ぐかを決める
 - [ ] 移行のあとで mizchi/skills の apm-usage の pin を上げる
-- [ ] 移行のあと、新しいセッションで command と agent の登録が1経路になったことを実測する。平たく展開された側が残るなら、消す後始末を入れる (Issue 40 から。調査の結果は Issue 40 が持つ)
-- [ ] 移行後の展開物に、常時読み込まれる指示ファイル (`CLAUDE.md` / `AGENTS.md` / `GEMINI.md`) が入っていないことを確かめる (ISSUE-90 から)
+- [ ] 移行のあと、新しいセッションで command、agent、nested skills (`.claude/skills/<component>`) の登録が1経路になったことを実測する。平たく展開された側が残るなら、消す後始末を入れる (Issue 40 から。調査の結果は Issue 40 が持つ)
+- [ ] 移行後の `apm_modules` 配下と展開先に、常時読み込まれる指示ファイル (`CLAUDE.md` / `AGENTS.md` / `GEMINI.md`) が入っていないことを確かめる (ISSUE-90 から)
 
 ## 関連
 
-- Issue 40: skill バンドルの command と agent の二重登録。原因が apm の2経路の展開で、移行と同じ設計判断になる
+- Issue 40: skill バンドルの command と agent の二重登録。原因が apm の2経路の展開で、移行と同じ設計判断になる。この Issue へまとめた
 - ISSUE-128: user スコープの apm パッケージを project スコープへ重ねて入れない件。配置が変わると重なり方も変わる
 - ISSUE-101: apm の pin が上流の最新から遅れたことを告げる件。apm 本体の版の遅れは対象にしていない
 - ISSUE-114: security-audit の採用。pin の更新は 0.34.0 のまま行った

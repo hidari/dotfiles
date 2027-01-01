@@ -106,4 +106,3 @@ PR #287 で `astral-sh/setup-uv` を v10.3.0 から v10.4.2 へ上げる際に�
 - PR #115 と PR #116 の CI で観測 (どちらも該当 job の再実行で緑)
 - ISSUE-50: GitHub Repository Rulesets を導入する。必須ステータスチェックを入れると、この
   Issue が扱う一時障害がそのままマージのブロックになる。あちらは本 Issue を先行に置いている
-- ISSUE-98: Python 系の job の形を見直す。job を減らすと setup-uv の取得回数も減る

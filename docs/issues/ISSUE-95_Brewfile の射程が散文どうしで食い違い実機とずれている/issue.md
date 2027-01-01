@@ -106,8 +106,7 @@ herdr-app は `/Applications/Herdr.app` で、Homebrew の cask に無い (`brew
 
 ## 関連
 
-- ISSUE-94: Brewfile を検査する層が無い件。あちらが「書かれている内容が壊れていないか」を見るのに
-  対し、この Issue は「何を書くべきか」を決める。片方が他方を不要にしない
+- ISSUE-94: Brewfile を検査する層が無い件。この Issue へまとめた。検査の経路の決定を持つ
 - Issue 32 (closed): symlink pair の列挙を張る側と数える側で共有する。`SYMLINK_PAIRS` が対象で、
   設定を配る側の一覧を持つ。解決済みの経緯として参照する
 - ISSUE-69: apm ガードの到達が起動元シェルの鮮度に依存する。fresh マシンでの再現性という点で

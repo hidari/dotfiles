@@ -46,7 +46,7 @@ classic だけを見ると今も 404 なので、上の判定手順を使わな�
 ## 着手前に確認すること
 
 - 必須ステータスチェックを入れると、CI の不安定さがそのままマージのブロックになる。
-  Issue 37 が未着手なので、どちらを先にやるかを決める
+  取得の一時障害がマージを止めないよう、Issue 37 を先に入れる
 - `require_extra_approval_for_unattributed_changes` が true で入っている。承認数 0 の運用と
   どう噛み合うかを確認する。追加承認を要求する条件に当たると、承認できないまま詰む
 - bypass list を空にしたときに詰む経路が無いか。`dev-workflow:in-repo-issue` の Phase C/D は
@@ -79,8 +79,6 @@ classic だけを見ると今も 404 なので、上の判定手順を使わな�
 - ISSUE-54 が gitleaks の検出網の穴を扱う。うち 1 件は merge commit の内容が CI の走査から
   漏れる問題で、本 Issue の「Allow merge commits を OFF にする」が入口を塞ぐのに対し、
   そちらは検査側の層を足す。両方あって多層になるので、どちらかで代替しない
-- ISSUE-98: Python 系の job を matrix でまとめる案が job 名を変える。どちらが先でもよく、
-  後から着手する側が名前を合わせる (影響の範囲はあちらが持つ)
 - agentic-coding-tools の ISSUE-48: 保護ブランチの判定手順が in-repo-issue skill の
   ライフサイクル節の内側にあり、Issue を扱っていない文脈からは到達しない。この Issue が
   ruleset を足すほど classic API だけの判定は外れるので、手順へ入る辺はあちらが作る

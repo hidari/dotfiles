@@ -6,7 +6,7 @@ status: closed
 
 ## クローズ理由 (2027-01-02)
 
-残っていた未検査のスクリプト (`scripts/backup-tool/backup`) を、閉じるのと同じ変更で shellcheck の対象へ足した。対象の選び方の作り替えは行わない。
+残っていた未検査のスクリプト (`scripts/backup-tool/backup`) を、閉じるのと同じ変更で shellcheck の対象へ足した。対象の選び方の作り替えは行わない。pre-commit と CI の2箇所の列挙が揃っていることを見る検査は、足していない。
 
 ## 背景
 

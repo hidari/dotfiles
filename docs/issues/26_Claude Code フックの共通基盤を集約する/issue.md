@@ -101,7 +101,7 @@ Phase 3a のスコープを大きく超えるため別 Issue に分けた。
 - [ISSUE-36: refactor: CLAUDE.md を rules と skill へ分割し常時ロード量を減らす](../closed/36_CLAUDE.md%20を%20rules%20と%20skill%20へ分割し常時ロード量を減らす/issue.md)。
   - 観測フック `home/.claude/hooks/instructions-loaded-log.py` は ISSUE-36 で常設と決まり、集約と同時に
     `scripts/claude-hooks/` の 4 本目として取り込んだ
-- ISSUE-58 が `handoff-sentinel` の位置づけ (security guard として扱うか) の判断を扱う。2026-10-02の裁定で、security guard としては扱わず (本 Issue の据え置きを維持)、SessionStart の配線は必須フック検査で pin すると決めた。必須フック検査のイベント軸への一般化は PR #186 で済んでいる
+- ISSUE-58 が `handoff-sentinel` の位置づけ (security guard として扱うか) の判断を扱った。2026-10-02の裁定で、security guard としては扱わず (本 Issue の据え置きを維持)、SessionStart の配線は必須フック検査で pin すると決めた (タスクは ISSUE-84 が持つ)。必須フック検査のイベント軸への一般化は PR #186 で済んでいる
 - ISSUE-67: コンテキスト閾値の通知の state ファイルの後始末を、本 Issue の寿命のタスクへ寄せた
 - ISSUE-55 と ISSUE-56 が PreToolUse の 2 フックそれぞれの穴を扱う。どちらも共有層
   (`pretooluse.py`) ではなくフック固有の判定にあるため、本 Issue の集約とは独立して直せる

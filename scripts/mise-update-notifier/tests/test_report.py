@@ -23,6 +23,17 @@ def test_compatible_update_lists_the_new_pin_line() -> None:
     assert "mise install" in body
 
 
+def test_reflect_step_warns_that_running_shells_keep_the_old_version() -> None:
+    # mise install のあとも、起動済みのシェルは古い版を握ったまま走る。手順どおりに反映した
+    # つもりで検証すると、古い版のまま緑になる
+    body = render_body([_status("pnpm", "10.32.1", "10.34.5", "10.34.5")], CONFIG_PATH)
+
+    install_at = body.index("mise install")
+    warning_at = body.index("起動済みのシェルは古い版のまま動く")
+    assert warning_at > install_at
+    assert "mise exec" in body[warning_at:]
+
+
 def test_major_update_is_separated_from_compatible_update() -> None:
     statuses = [
         _status("pnpm", "10.32.1", "10.34.5", "11.13.1"),
