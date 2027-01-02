@@ -14,6 +14,7 @@ from config_guard.tool_provisioning import (
     BREWFILE_PATH,
     NOT_PROVISIONED,
     PRECOMMIT_CONFIG_PATH,
+    check_brewfile_lines,
     check_tool_provisioning,
     provided_commands,
     required_commands,
@@ -230,6 +231,74 @@ def test_repo_without_provisioning_manifests_is_skipped(tmp_path: Path) -> None:
 
 
 # -----------------------------------------------------------------------------
+# check_brewfile_lines: 読めない行を黙って捨てない
+# -----------------------------------------------------------------------------
+
+
+def test_recognized_brewfile_lines_are_not_reported(tmp_path: Path) -> None:
+    # 実際の Brewfile に現れる形の全種類。どれか 1 つでも誤報すると検査ごと外される
+    write_file(
+        tmp_path,
+        BREWFILE_PATH,
+        "# --- 見出し ---\n"
+        "\n"
+        'tap "supabase/tap"\n'
+        'brew "jq"                 # 後ろのコメント\n'
+        'brew "yusukebe/tap/ax", trusted: true\n'
+        'cask "ghostty"\n'
+        'go "golang.org/x/tools/gopls"\n'
+        '  brew "indented"\n'
+        "  # 字下げしたコメント\n",
+    )
+    assert check_brewfile_lines(str(tmp_path)) == []
+
+
+def test_pasted_shell_command_is_reported_with_its_line_number(tmp_path: Path) -> None:
+    # 実際に起きた壊れ。`brew install <name>` は Ruby の構文としては通るので ruby -c は
+    # 見逃し、供給側の集合からは無音で落ちる
+    write_file(tmp_path, BREWFILE_PATH, 'brew "jq"\nbrew install mitmproxy\n')
+    findings = check_brewfile_lines(str(tmp_path))
+    assert [(f.source, f.detail) for f in findings] == [
+        (BREWFILE_PATH, "2行目: brew install mitmproxy")
+    ]
+
+
+def test_every_unreadable_line_is_reported(tmp_path: Path) -> None:
+    # 1 件目で止めると、直すたびに次の 1 件が出る
+    write_file(
+        tmp_path,
+        BREWFILE_PATH,
+        "brew install wireshark\nbrew install --cask wireshark-chmodbpf\n",
+    )
+    assert [f.detail for f in check_brewfile_lines(str(tmp_path))] == [
+        "1行目: brew install wireshark",
+        "2行目: brew install --cask wireshark-chmodbpf",
+    ]
+
+
+def test_single_quoted_entry_is_reported(tmp_path: Path) -> None:
+    # Ruby としては正しく brew bundle も通すが、BREW_ENTRY は二重引用符しか読まないので
+    # 供給側から落ちる。落ちる行を検査が通すと「宣言したのに供給されていない」が無音になる
+    write_file(tmp_path, BREWFILE_PATH, "brew 'jq'\n")
+    assert [f.detail for f in check_brewfile_lines(str(tmp_path))] == ["1行目: brew 'jq'"]
+
+
+def test_unknown_entry_type_is_reported(tmp_path: Path) -> None:
+    # 許す型は列挙で持つ。知らない型を通すと、型名の打ち間違い (`brwe "jq"`) も通る
+    write_file(tmp_path, BREWFILE_PATH, 'brwe "jq"\nmas "Xcode", id: 497799835\n')
+    assert [f.detail for f in check_brewfile_lines(str(tmp_path))] == [
+        '1行目: brwe "jq"',
+        '2行目: mas "Xcode", id: 497799835',
+    ]
+
+
+def test_missing_brewfile_is_not_reported(tmp_path: Path) -> None:
+    # Brewfile を持たないリポジトリは対象外。ファイルごと消したケースは
+    # test_real_repo_has_provisioning_manifests が実リポジトリに対して縛る
+    assert check_brewfile_lines(str(tmp_path)) == []
+
+
+# -----------------------------------------------------------------------------
 # pin そのものの不変条件と実リポジトリ
 # -----------------------------------------------------------------------------
 
@@ -265,3 +334,8 @@ def test_real_repo_has_provisions() -> None:
 def test_real_repo_provisions_every_requirement() -> None:
     findings = check_tool_provisioning(str(REPO_ROOT))
     assert findings == [], [f"{f.detail}: {f.message}" for f in findings]
+
+
+def test_real_repo_brewfile_has_only_readable_lines() -> None:
+    findings = check_brewfile_lines(str(REPO_ROOT))
+    assert findings == [], [f.detail for f in findings]

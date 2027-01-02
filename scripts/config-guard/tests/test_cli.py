@@ -114,6 +114,16 @@ def test_codex_hooks_drift_is_detected(tmp_path: Path) -> None:
     assert [(f.source, f.detail) for f in findings] == [("home/.codex/hooks.json", dead)]
 
 
+def test_unreadable_brewfile_line_is_detected(tmp_path: Path) -> None:
+    # Brewfile の行の検査が scan に配線されていること
+    repo = _make_repo(tmp_path, "good", GOOD_SKILL, GOOD_SETTINGS)
+    write_file(repo, BREWFILE_PATH, 'brew "bats-core"\nbrew "pre-commit"\nbrew install jq\n')
+
+    findings = scan(str(repo))
+
+    assert [f.detail for f in findings if f.source == BREWFILE_PATH] == ["3行目: brew install jq"]
+
+
 def test_hidden_index_flag_is_detected(tmp_path: Path) -> None:
     # index bit 検査が scan に配線されていること。実装だけ足して配線を忘れると
     # 単体テストは緑のまま検査が一度も走らない

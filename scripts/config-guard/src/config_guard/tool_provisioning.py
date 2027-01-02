@@ -26,6 +26,14 @@ Brewfile は Ruby の DSL でパーサを持てない。brew bundle を呼べば
 go 行 (`go "golang.org/x/tools/gopls"`) は供給側に数えない。brew bundle がこの型を
 実体化するかを確かめていないためで、確かめずに数えると「供給されている」という未検証の
 主張を検査が持つことになる。
+
+## 読めない行を報告する理由
+
+行で読む抽出は、形に合わない行を黙って捨てる。シェルで打った `brew install <name>` を
+そのまま貼った行は供給側の集合から落ちるだけで、brew bundle が落ちるのは新しいマシンで
+bootstrap を回したときになる。そこで check_brewfile_lines が、知っている形のどれでもない
+行を報告する。見るのは行の形だけで、formula と cask の取り違えや実在しない名前は見ない
+(確かめるには brew info が要り、上と同じ理由で外部 CLI への依存が戻る)。
 """
 
 from __future__ import annotations
@@ -45,6 +53,11 @@ BREWFILE_PATH = "home/.Brewfile"
 # Brewfile のうち供給側に数える行。`brew "x", trusted: true` のような後続オプションは
 # 閉じ引用符で切れるので拾わない。行頭が `#` のコメントはそもそも一致しない。
 BREW_ENTRY = re.compile(r'^\s*(?:brew|cask)\s+"([^"]+)"')
+
+# 供給側には数えないが Brewfile に書いてよい行。tap は取得元の宣言で何も実体化しない。
+# go を数えない理由は冒頭の docstring が持つ。型を足すときはここへ書く
+# (知らない型を通すと、型名の打ち間違いも通る)。
+_UNCOUNTED_ENTRY = re.compile(r'^\s*(?:tap|go)\s+"[^"]+"')
 
 # entry の先頭が shell のとき、-c の本体からもコマンドを取り出す。ここを見ないと
 # `bash -c '<tool> ...'` の形で要求が隠れ、検査が静かに取りこぼす。
@@ -187,6 +200,34 @@ def provided_commands(repo_root: str) -> set[str]:
         provided.update(str(tool).rsplit(":", 1)[-1] for tool in tools)
 
     return provided
+
+
+def check_brewfile_lines(repo_root: str) -> list[Finding]:
+    """Brewfile の行のうち、知っている形のどれでもないものを行番号つきで報告する。
+
+    作業ツリーを読む。dotfiles では作業ツリーが live の実体 (~/.Brewfile の symlink 先) で、
+    実際の壊れも stage されないまま有効になっていた。
+    """
+    brewfile = Path(repo_root) / BREWFILE_PATH
+    if not brewfile.is_file():
+        return []
+
+    findings: list[Finding] = []
+    for number, line in enumerate(brewfile.read_text(encoding="utf-8").splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if BREW_ENTRY.match(line) or _UNCOUNTED_ENTRY.match(line):
+            continue
+        findings.append(
+            Finding(
+                BREWFILE_PATH,
+                f"{number}行目: {stripped}",
+                'brew / cask / tap / go のどの形でもない (`brew "名前"` のように二重引用符で書く)。'
+                "この行は供給側の集合から無音で落ち、brew bundle が落ちるのは新しいマシンになる",
+            )
+        )
+    return findings
 
 
 def uses_provisioning_manifests(repo_root: str) -> bool:
