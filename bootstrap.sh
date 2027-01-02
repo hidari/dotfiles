@@ -226,8 +226,8 @@ install_homebrew() {
     eval "$(/opt/homebrew/bin/brew shellenv)"
 }
 
-# Brewfile が宣言する CLI ツール (pre-commit / gitleaks / shellcheck 等) を実体化する（冪等）。
-# Brewfile は brew 依存の single source of truth。--file で repo の実体を直接読むため
+# Brewfile が宣言するもの (pre-commit / gitleaks / shellcheck 等) を実体化する（冪等）。
+# 何を宣言するかの範囲は home/.Brewfile の冒頭が持つ。--file で repo の実体を直接読むため
 # ~/.Brewfile symlink (setup_dotfiles が張る) の順序に依存しない。brew bundle は導入済みを skip する。
 install_brew_packages() {
     log "Installing Brewfile packages..."
@@ -1010,7 +1010,7 @@ main() {
         echo "This script will:"
         if [ "$DOTFILES_ONLY" = false ]; then
             echo "  - Install Homebrew, Pester, Rust, mise, Claude Code, apm"
-            echo "  - Install Brewfile CLI tools (pre-commit, gitleaks, shellcheck, etc.)"
+            echo "  - Install Brewfile packages (pre-commit, gitleaks, shellcheck, Ghostty, Raycast, etc.)"
             echo "  - Install mise-managed tools"
             echo "  - Install apm-managed skills and plugins"
             echo "  - Install Claude Code plugins declared in settings.json"
