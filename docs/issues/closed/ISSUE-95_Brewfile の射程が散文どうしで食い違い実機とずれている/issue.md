@@ -114,14 +114,16 @@ herdr-app は `/Applications/Herdr.app` で、Homebrew の cask に無い (`brew
 
 やったこと。
 
-- `home/.Brewfile` に `ghostty` と `raycast` を cask として宣言した。実機の `brew bundle list --cask` が2つを cask として読み、`brew bundle check` の未充足は足す前と同じ3件 (どれも版の遅れ) だった
+- `home/.Brewfile` に `ghostty` と `raycast` と `codex` を cask として宣言した。`codex` は PR 作成前のレビューで見つかった分で、`SYMLINK_PAIRS` が `.codex/` の設定を配っているのに本体がどこにも無かった (Claude Code は `install_claude_code` が入れるので対象外)。実機の `brew bundle list --cask` が3つを cask として読み、`brew bundle check` の未充足は足す前と同じ3件 (どれも版の遅れ) だった
 - 宣言の範囲を `home/.Brewfile` の冒頭に書いた。canonical はそこで、`bootstrap.sh` は single source of truth の文を消して冒頭を参照する
 - herdr-app の設定 (keys.json と mod 3つ)、`SYMLINK_PAIRS` の4行、config-guard の `herdr_app_keys` とそのテスト、`scripts/tests/herdr-app-mods.bats` を外した
 - `config_guard.tool_provisioning` に `check_brewfile_lines` を足し、scan へ配線した。許す形は `BREW_ENTRY` をそのまま読み、`tap` と `go` の行だけ別の正規表現で許す
 
+撤去で残るもの。`~/.config/herdr-app/` の中に、リポジトリを指す symlink が4本残る (`keys.json` と `mods/` の3つ。行き先は消えている)。`prune_stale_symlinks` はこのディレクトリを訪問しないので、bootstrap を回しても片付かない (Issue 33 が持つ盲点と同じ形)。マージのあとに手でリンクだけを外す。
+
 数え直した値 (数え方は「数え方」節のとおり。`ghostty` と `raycast` を足す前の main の Brewfile に対して)。
 
-- 未宣言の formula は24、cask は6。cask の6のうち2つは今回宣言した `ghostty` と `raycast`、1つは下の alias で、残りは3
+- 未宣言の formula は24、cask は6。cask の6のうち3つは今回宣言した `ghostty` と `raycast` と `codex`、1つは下の alias で、残りは2
 - 宣言にあるのに leaf に出ない formula は `container` と `deno`。どちらも `brew list --formula` には出るので導入済み
 - `google-cloud-sdk` は Caskroom の中で `gcloud-cli` を指す symlink だった。Brewfile に `google-cloud-sdk` の行は無いので、外すものは無い
 
@@ -136,7 +138,7 @@ herdr-app は `/Applications/Herdr.app` で、Homebrew の cask に無い (`brew
 
 - formula と cask の取り違え、実在しない名前。行の形しか見ないため (ISSUE-94 の裁定で射程に入れないと決めてある)
 - 行の後ろ側の壊れ。`BREW_ENTRY` は閉じ引用符までしか見ないので、`brew "jq" 余計な語` は通る
-- コミットしない間の窓。scan は作業ツリーを読むが、走るのはコミットのときだけになる (ISSUE-94 の裁定で SessionStart までは広げないと決めてある)
+- 未 stage の間の窓。pre-commit は未 stage の変更を退避してから走るので、Brewfile の壊れを stage しない限り、ほかのファイルをコミットしても見えない。2026-09の壊れはこの形だった。見えるのは、Brewfile の変更を stage したコミット、CI の scan、`pre-commit run --all-files`、config-guard を直接回したとき (ISSUE-94 の裁定で SessionStart までは広げないと決めてある)
 - `if` や `end` のような Ruby の制御構文、`mas` など列挙していない型は報告される。使うときは `tool_provisioning.py` の許す形へ足す
 
 ## 関連

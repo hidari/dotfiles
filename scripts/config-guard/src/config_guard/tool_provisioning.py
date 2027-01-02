@@ -32,8 +32,9 @@ go 行 (`go "golang.org/x/tools/gopls"`) は供給側に数えない。brew bund
 行で読む抽出は、形に合わない行を黙って捨てる。シェルで打った `brew install <name>` を
 そのまま貼った行は供給側の集合から落ちるだけで、brew bundle が落ちるのは新しいマシンで
 bootstrap を回したときになる。そこで check_brewfile_lines が、知っている形のどれでもない
-行を報告する。見るのは行の形だけで、formula と cask の取り違えや実在しない名前は見ない
-(確かめるには brew info が要り、上と同じ理由で外部 CLI への依存が戻る)。
+行を報告する (Brewfile として正しくても、二重引用符でない行や列挙していない型は報告する)。
+見るのは行の形だけで、formula と cask の取り違えや実在しない名前は見ない (確かめるには
+brew info が要り、上と同じ理由で外部 CLI への依存が戻る)。
 """
 
 from __future__ import annotations
@@ -96,10 +97,10 @@ ALSO_REQUIRED: dict[str, str] = {
 }
 
 # 供給を要求しないコマンドと、その理由。
-# 今のところ SHELLS と同じ 3 つだが、SHELLS から導出してはいけない。SHELLS は「-c の本体を
-# 展開する対象」、こちらは「OS が同梱するので供給を求めない」で、概念が違う。たまたま
-# 一致しているだけである。`fish -c` を展開したくなって SHELLS へ fish を足すと、導出形は
-# fish を「OS が同梱する」と偽って免除する (macOS も Linux も同梱しない)。
+# SHELLS と重なる名前があるが、SHELLS から導出してはいけない。SHELLS は「-c の本体を
+# 展開する対象」、こちらは「供給を求めない対象」で、概念が違う。`fish -c` を展開したく
+# なって SHELLS へ fish を足すと、導出形は fish を「OS が同梱する」と偽って免除する
+# (macOS も Linux も同梱しない)。
 NOT_PROVISIONED: dict[str, str] = {
     "bash": "OS が同梱する。pre-commit が起動するのも PATH 上の実体で Brewfile 版ではない",
     "sh": "bash と同じ理由",
@@ -181,18 +182,24 @@ def _entry_commands(entry: str) -> list[str]:
     return commands
 
 
+def _brewfile_lines(repo_root: str) -> list[str]:
+    """Brewfile の行。ファイルが無ければ空。"""
+    brewfile = Path(repo_root) / BREWFILE_PATH
+    if not brewfile.is_file():
+        return []
+    return brewfile.read_text(encoding="utf-8").splitlines()
+
+
 def provided_commands(repo_root: str) -> set[str]:
     """bootstrap が実体化するコマンド名の集合 (Brewfile ∪ mise config の [tools])。"""
     provided: set[str] = set()
 
-    brewfile = Path(repo_root) / BREWFILE_PATH
-    if brewfile.is_file():
-        for line in brewfile.read_text(encoding="utf-8").splitlines():
-            matched = BREW_ENTRY.match(line)
-            if matched is None:
-                continue
-            formula = matched.group(1)
-            provided.update(FORMULA_COMMANDS.get(formula, (formula.rsplit("/", 1)[-1],)))
+    for line in _brewfile_lines(repo_root):
+        matched = BREW_ENTRY.match(line)
+        if matched is None:
+            continue
+        formula = matched.group(1)
+        provided.update(FORMULA_COMMANDS.get(formula, (formula.rsplit("/", 1)[-1],)))
 
     tools = load_mise_tools(repo_root)
     if isinstance(tools, dict):
@@ -205,15 +212,12 @@ def provided_commands(repo_root: str) -> set[str]:
 def check_brewfile_lines(repo_root: str) -> list[Finding]:
     """Brewfile の行のうち、知っている形のどれでもないものを行番号つきで報告する。
 
-    作業ツリーを読む。dotfiles では作業ツリーが live の実体 (~/.Brewfile の symlink 先) で、
-    実際の壊れも stage されないまま有効になっていた。
+    読むのはディスク上のファイル。pre-commit は未 stage の変更を退避してから走るので、
+    コミットのときに見えるのは stage した内容だけになる。未 stage の壊れが見えるのは、
+    config-guard を直接回すか `pre-commit run --all-files` のとき。
     """
-    brewfile = Path(repo_root) / BREWFILE_PATH
-    if not brewfile.is_file():
-        return []
-
     findings: list[Finding] = []
-    for number, line in enumerate(brewfile.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, line in enumerate(_brewfile_lines(repo_root), start=1):
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
@@ -224,7 +228,7 @@ def check_brewfile_lines(repo_root: str) -> list[Finding]:
                 BREWFILE_PATH,
                 f"{number}行目: {stripped}",
                 'brew / cask / tap / go のどの形でもない (`brew "名前"` のように二重引用符で書く)。'
-                "この行は供給側の集合から無音で落ち、brew bundle が落ちるのは新しいマシンになる",
+                "この検査は読めないので、供給側の集合に数えられない",
             )
         )
     return findings

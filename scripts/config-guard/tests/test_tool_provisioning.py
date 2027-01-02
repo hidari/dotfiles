@@ -236,7 +236,7 @@ def test_repo_without_provisioning_manifests_is_skipped(tmp_path: Path) -> None:
 
 
 def test_recognized_brewfile_lines_are_not_reported(tmp_path: Path) -> None:
-    # 実際の Brewfile に現れる形の全種類。どれか 1 つでも誤報すると検査ごと外される
+    # 実際の Brewfile に現れる形の全種類。どれか1つでも誤報すると検査ごと外される
     write_file(
         tmp_path,
         BREWFILE_PATH,
@@ -264,7 +264,7 @@ def test_pasted_shell_command_is_reported_with_its_line_number(tmp_path: Path) -
 
 
 def test_every_unreadable_line_is_reported(tmp_path: Path) -> None:
-    # 1 件目で止めると、直すたびに次の 1 件が出る
+    # 1件目で止めると、直すたびに次の1件が出る
     write_file(
         tmp_path,
         BREWFILE_PATH,
@@ -293,8 +293,8 @@ def test_unknown_entry_type_is_reported(tmp_path: Path) -> None:
 
 
 def test_missing_brewfile_is_not_reported(tmp_path: Path) -> None:
-    # Brewfile を持たないリポジトリは対象外。ファイルごと消したケースは
-    # test_real_repo_has_provisioning_manifests が実リポジトリに対して縛る
+    # Brewfile を持たないリポジトリは対象外。実リポジトリで Brewfile だけを消したケースは、
+    # 要求されるコマンドの供給が無くなるので test_real_repo_provisions_every_requirement が落ちる
     assert check_brewfile_lines(str(tmp_path)) == []
 
 

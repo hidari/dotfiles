@@ -221,7 +221,8 @@ install_homebrew() {
 
 # Brewfile が宣言するもの (pre-commit / gitleaks / shellcheck 等) を実体化する（冪等）。
 # 何を宣言するかの範囲は home/.Brewfile の冒頭が持つ。--file で repo の実体を直接読むため
-# ~/.Brewfile symlink (setup_dotfiles が張る) の順序に依存しない。brew bundle は導入済みを skip する。
+# ~/.Brewfile symlink (setup_dotfiles が張る) の順序に依存しない。brew bundle は未導入のものを入れる
+# だけでなく、導入済みの古いものも既定で upgrade する (pin したものなどは除く)。
 install_brew_packages() {
     log "Installing Brewfile packages..."
 
@@ -1003,7 +1004,7 @@ main() {
         echo "This script will:"
         if [ "$DOTFILES_ONLY" = false ]; then
             echo "  - Install Homebrew, Pester, Rust, mise, Claude Code, apm"
-            echo "  - Install Brewfile packages (pre-commit, gitleaks, shellcheck, Ghostty, Raycast, etc.)"
+            echo "  - Install Brewfile packages (pre-commit, gitleaks, shellcheck, Ghostty, Raycast, Codex, etc.)"
             echo "  - Install mise-managed tools"
             echo "  - Install apm-managed skills and plugins"
             echo "  - Install Claude Code plugins declared in settings.json"
