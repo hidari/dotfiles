@@ -26,13 +26,6 @@ SYMLINK_PAIRS=(
     "home/.gitconfig|.gitconfig"
     "home/.config/git/.gitignore_global|.config/git/.gitignore_global"
     "home/.config/mise/config.toml|.config/mise/config.toml"
-    # herdr-app の mod はフォルダ単位で張る。ファイル単位の symlink だと、mod の import が
-    # application directory の外へ解決されて拒否される。settings.json はアプリが書くたびに
-    # 置き換える (symlink が実ファイルに化ける) ので配らない
-    "home/.config/herdr-app/keys.json|.config/herdr-app/keys.json"
-    "home/.config/herdr-app/mods/unread|.config/herdr-app/mods/unread"
-    "home/.config/herdr-app/mods/pane-next|.config/herdr-app/mods/pane-next"
-    "home/.config/herdr-app/mods/pane-prev|.config/herdr-app/mods/pane-prev"
     "home/.config/ghostty/config|.config/ghostty/config"
     "home/.config/raycast/scripts|.config/raycast/scripts"
     "home/.claude/settings.json|.claude/settings.json"
