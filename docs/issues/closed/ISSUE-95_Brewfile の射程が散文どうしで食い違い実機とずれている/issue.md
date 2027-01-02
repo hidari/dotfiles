@@ -1,5 +1,5 @@
 ---
-status: open
+status: closed
 priority: medium
 ---
 
@@ -78,12 +78,12 @@ Brewfile を読んだことに由来する。**正規化の問題ではない。
 
 ## タスク
 
-- [ ] 件数を数え直す。上の値は 2026-09-16 のスナップショットで、数え方は「数え方」節が持つ
+- [x] 件数を数え直す。上の値は 2026-09-16 のスナップショットで、数え方は「数え方」節が持つ
 - [x] Brewfile の射程を決める
 - [x] 設定を配る 4 件の扱いを決める
-- [ ] 決めた射程に合わせて散文か Brewfile を直す。canonical は 1 箇所に置き、もう片方は参照にする
-- [ ] `google-cloud-sdk` が `gcloud-cli` の旧名かを確かめ、残骸なら外す
-- [ ] Brewfile の構文と記法の壊れを検出する検査を、決めてある経路 (ISSUE-94 が持つ) へ実装して配線し、変異注入で確かめる (ISSUE-94 から)
+- [x] 決めた射程に合わせて散文か Brewfile を直す。canonical は 1 箇所に置き、もう片方は参照にする
+- [x] `google-cloud-sdk` が `gcloud-cli` の旧名かを確かめ、残骸なら外す
+- [x] Brewfile の構文と記法の壊れを検出する検査を、決めてある経路 (ISSUE-94 が持つ) へ実装して配線し、変異注入で確かめる (ISSUE-94 から)
 
 ## 裁定 (2026-10-02)
 
@@ -103,6 +103,43 @@ Brewfile を読んだことに由来する。**正規化の問題ではない。
 ISSUE-139 で herdr (ターミナル版) と neovim を撤去した。裁定にある「設定を配る4件」のうち残るのは ghostty と raycast で、新しく herdr-app (GUI 版) の keys.json と自作の mod を配るようになった。
 
 herdr-app は `/Applications/Herdr.app` で、Homebrew の cask に無い (`brew info --cask herdr` は unavailable を返した)。「設定を配るなら本体も宣言に入れる」という裁定を、Brewfile で入れられない本体にどう当てはめるかは決まっていない。ISSUE-139 から移した未決事項で、着手時に決めること。
+
+## 2027-01-02 の着手と結果
+
+ユーザーがこの日に決めたこと。
+
+- 宣言の範囲の書き方: 2026-10-02の裁定の文面は「検査とテストに要るものだけ」だが、Brewfile には検査と関係のないもの (メディア処理やフォントなど) が前から載っている。文面どおりに絞らず、実態どおりに書く。Brewfile の中身は減らさない
+- 行の検査: 同じ PR で実装する
+- herdr-app: 本体も含めて使っていないので、本体の扱いを決める代わりに、配っていた設定を外す
+
+やったこと。
+
+- `home/.Brewfile` に `ghostty` と `raycast` と `codex` を cask として宣言した。`codex` は PR 作成前のレビューで見つかった分で、`SYMLINK_PAIRS` が `.codex/` の設定を配っているのに本体がどこにも無かった (Claude Code は `install_claude_code` が入れるので対象外)。実機の `brew bundle list --cask` が3つを cask として読み、`brew bundle check` の未充足は足す前と同じ3件 (どれも版の遅れ) だった
+- 宣言の範囲を `home/.Brewfile` の冒頭に書いた。canonical はそこで、`bootstrap.sh` は single source of truth の文を消して冒頭を参照する
+- herdr-app の設定 (keys.json と mod 3つ)、`SYMLINK_PAIRS` の4行、config-guard の `herdr_app_keys` とそのテスト、`scripts/tests/herdr-app-mods.bats` を外した
+- `config_guard.tool_provisioning` に `check_brewfile_lines` を足し、scan へ配線した。許す形は `BREW_ENTRY` をそのまま読み、`tap` と `go` の行だけ別の正規表現で許す
+
+撤去で残るもの。`~/.config/herdr-app/` の中に、リポジトリを指す symlink が4本残る (`keys.json` と `mods/` の3つ。行き先は消えている)。`prune_stale_symlinks` はこのディレクトリを訪問しないので、bootstrap を回しても片付かない (Issue 33 が持つ盲点と同じ形)。マージのあとに手でリンクだけを外す。
+
+数え直した値 (数え方は「数え方」節のとおり。`ghostty` と `raycast` を足す前の main の Brewfile に対して)。
+
+- 未宣言の formula は24、cask は6。cask の6のうち3つは今回宣言した `ghostty` と `raycast` と `codex`、1つは下の alias で、残りは2
+- 宣言にあるのに leaf に出ない formula は `container` と `deno`。どちらも `brew list --formula` には出るので導入済み
+- `google-cloud-sdk` は Caskroom の中で `gcloud-cli` を指す symlink だった。Brewfile に `google-cloud-sdk` の行は無いので、外すものは無い
+
+検査を変異注入で確かめた結果 (隔離した作業ツリーで、1つずつ入れて戻した)。
+
+- 対象を壊す (Brewfile に `brew install mitmproxy` を足す): scan が rc 1 でその行を報告し、実リポジトリのテストが落ちた
+- 機構を壊す (報告の手前で読み飛ばす): 報告を見るテスト4件と配線のテスト1件が落ちた
+- 配線を外す (`cli.py` の呼び出しを消す): 配線のテスト1件が落ちた
+- `tap` と `go` の許可を外す: 許す形のテストと実リポジトリのテストが落ちた
+
+検査の範囲外に残るもの。
+
+- formula と cask の取り違え、実在しない名前。行の形しか見ないため (ISSUE-94 の裁定で射程に入れないと決めてある)
+- 行の後ろ側の壊れ。`BREW_ENTRY` は閉じ引用符までしか見ないので、`brew "jq" 余計な語` は通る
+- 未 stage の間の窓。pre-commit は未 stage の変更を退避してから走るので、Brewfile の壊れを stage しない限り、ほかのファイルをコミットしても見えない。2026-09の壊れはこの形だった。見えるのは、Brewfile の変更を stage したコミット、CI の scan、`pre-commit run --all-files`、config-guard を直接回したとき (ISSUE-94 の裁定で SessionStart までは広げないと決めてある)
+- `if` や `end` のような Ruby の制御構文、`mas` など列挙していない型は報告される。使うときは `tool_provisioning.py` の許す形へ足す
 
 ## 関連
 

@@ -1,3 +1,9 @@
+# この Brewfile が宣言する範囲 (canonical はここ。ほかの場所には書き写さず、ここを参照する)
+# - リポジトリの検査とテストに要るコマンド (欠けると config_guard.tool_provisioning が報告する)
+# - bootstrap.sh が設定を配っているアプリのうち、bootstrap.sh が別の経路で入れないものの本体
+# - そのほか、公開してよいマシン共通のツール
+# 実機の brew 依存の全件ではない。このリポジトリは PUBLIC なので、公開しない名前は載せない
+
 # --- カスタムTap ---
 tap "hidari/tap"
 tap "stripe/stripe-cli"
@@ -57,6 +63,13 @@ brew "bats-core"                          # bash のテストフレームワー�
 brew "wireshark"                          # パケット解析の CLI (tshark / dumpcap, GUI は同梱しない)
 cask "mitmproxy"                          # HTTPS 中間プロキシ (通信の記録と改変)
 cask "wireshark-chmodbpf"                 # BPF デバイスへ権限を与える起動項目 (無いと root 以外でキャプチャできない)
+
+# --- 設定を配っているアプリ ---
+# bootstrap.sh の SYMLINK_PAIRS が設定を張る先の本体。ここに無いと、新しいマシンで設定だけが置かれる
+# (Claude Code は bootstrap.sh の install_claude_code が入れるので、ここには書かない)
+cask "ghostty"                            # ターミナルエミュレータ (.config/ghostty/config)
+cask "raycast"                            # ランチャー (.config/raycast/scripts)
+cask "codex"                              # コーディングエージェント (.codex/AGENTS.md, .codex/hooks.json)
 
 # --- フォント ---
 cask "font-hackgen-nerd"                  # ターミナル用 日本語プログラミングフォント (Hack + 源柔ゴシック, Nerd Font 内蔵)

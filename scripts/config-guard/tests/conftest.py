@@ -91,14 +91,3 @@ def write_file(repo: Path, rel: str, text: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
-
-
-def write_fake_binary(directory: Path, name: str, body: str) -> None:
-    """directory に、本文 body を実行する偽のコマンド name を置く。PATH へ足すのは呼び出し側。
-
-    作ったばかりの実行ファイルは macOS の初回検査で起動が待たされうるので、成功を測る
-    テストは呼び出し側のタイムアウトを緩めること。
-    """
-    fake = directory / name
-    fake.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
-    fake.chmod(0o755)

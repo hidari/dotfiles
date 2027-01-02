@@ -7,9 +7,9 @@ stale なツール名参照 / committed settings.json の不変条件 / フッ�
 追跡ファイルに変更を隠す index の bit が立っていないか /
 apm.lock.yaml の deployed_files が gitignore されているか(新しい deploy root の検出) /
 mise の global ツール pin が exact か / 要求されるコマンドが brew bundle か mise install の
-どちらかで供給されるか / apm.yml の依存 pin が commit SHA で固定され
-宣言どうしと実配置で揃っているか / herdr-app の keybinding が重複せず解決するか / 追跡下の
-Markdown の相対リンクが実在するか / 常時ロードされる指示ファイルの総バイト数が予算内か /
+どちらかで供給されるか / Brewfile に読めない行が無いか / apm.yml の依存 pin が commit SHA で固定され
+宣言どうしと実配置で揃っているか / 追跡下の Markdown の相対リンクが実在するか /
+常時ロードされる指示ファイルの総バイト数が予算内か /
 その予算そのものが main から無音で上がっていないか / rules の paths 宣言が pin と
 一致するか / 指示ファイルどうしの参照 (パスと見出し) が実在するか / references が CLAUDE.md と
 rules から参照の連鎖で届くか / rules が定義する語が定義の届かない層で使われていないか /
@@ -35,7 +35,6 @@ from config_guard.git_source import (
     read_committed_codex_hooks,
     read_committed_settings,
 )
-from config_guard.herdr_app_keys import check_herdr_app_keys, read_app_inventory
 from config_guard.hook_wiring import check_hook_mode_shebang, check_hook_wiring
 from config_guard.index_flags import check_index_flags
 from config_guard.instruction_budget import (
@@ -53,7 +52,7 @@ from config_guard.related_refs import check_related_refs, related_refs_summary
 from config_guard.rules_paths import check_rules_paths
 from config_guard.settings_invariants import check_settings_invariants
 from config_guard.term_definitions import check_term_definitions
-from config_guard.tool_provisioning import check_tool_provisioning
+from config_guard.tool_provisioning import check_brewfile_lines, check_tool_provisioning
 from config_guard.tool_refs import validate_tool_token
 
 SKILLS_GLOB = "home/.claude/skills/*/SKILL.md"
@@ -110,13 +109,12 @@ def scan(repo_root: str) -> list[Finding]:
     # 再現性だけで、既存のどの検査もエラーを返さない
     findings.extend(check_tool_provisioning(str(root)))
 
+    # Brewfile に、供給側の抽出が読めずに黙って捨てる行が無いか
+    findings.extend(check_brewfile_lines(str(root)))
+
     # apm.yml の依存 pin が浮動せず同一リポジトリで揃っているか（1 行の更新漏れは
     # install が成功したまま、そのパッケージだけ古い版が配られる形で壊れる）
     findings.extend(check_apm_pins(str(root)))
-
-    # herdr-app の keybinding: JSON の構文とキーの重複はどこでも、アクションの解決は
-    # herdr-app がある環境でのみ検査する (CI には herdr-app が無いので skip される)
-    findings.extend(check_herdr_app_keys(str(root), read_app_inventory))
 
     # 追跡下の Markdown の相対リンクが実在するか。Issue を closed/ へ移すと
     # 両端のリンクが切れるが、リンク元は変更されないため差分だけでは検出できない

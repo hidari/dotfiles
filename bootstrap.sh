@@ -26,13 +26,6 @@ SYMLINK_PAIRS=(
     "home/.gitconfig|.gitconfig"
     "home/.config/git/.gitignore_global|.config/git/.gitignore_global"
     "home/.config/mise/config.toml|.config/mise/config.toml"
-    # herdr-app の mod はフォルダ単位で張る。ファイル単位の symlink だと、mod の import が
-    # application directory の外へ解決されて拒否される。settings.json はアプリが書くたびに
-    # 置き換える (symlink が実ファイルに化ける) ので配らない
-    "home/.config/herdr-app/keys.json|.config/herdr-app/keys.json"
-    "home/.config/herdr-app/mods/unread|.config/herdr-app/mods/unread"
-    "home/.config/herdr-app/mods/pane-next|.config/herdr-app/mods/pane-next"
-    "home/.config/herdr-app/mods/pane-prev|.config/herdr-app/mods/pane-prev"
     "home/.config/ghostty/config|.config/ghostty/config"
     "home/.config/raycast/scripts|.config/raycast/scripts"
     "home/.claude/settings.json|.claude/settings.json"
@@ -226,9 +219,10 @@ install_homebrew() {
     eval "$(/opt/homebrew/bin/brew shellenv)"
 }
 
-# Brewfile が宣言する CLI ツール (pre-commit / gitleaks / shellcheck 等) を実体化する（冪等）。
-# Brewfile は brew 依存の single source of truth。--file で repo の実体を直接読むため
-# ~/.Brewfile symlink (setup_dotfiles が張る) の順序に依存しない。brew bundle は導入済みを skip する。
+# Brewfile が宣言するもの (pre-commit / gitleaks / shellcheck 等) を実体化する（冪等）。
+# 何を宣言するかの範囲は home/.Brewfile の冒頭が持つ。--file で repo の実体を直接読むため
+# ~/.Brewfile symlink (setup_dotfiles が張る) の順序に依存しない。brew bundle は未導入のものを入れる
+# だけでなく、導入済みの古いものも既定で upgrade する (pin したものなどは除く)。
 install_brew_packages() {
     log "Installing Brewfile packages..."
 
@@ -1010,7 +1004,7 @@ main() {
         echo "This script will:"
         if [ "$DOTFILES_ONLY" = false ]; then
             echo "  - Install Homebrew, Pester, Rust, mise, Claude Code, apm"
-            echo "  - Install Brewfile CLI tools (pre-commit, gitleaks, shellcheck, etc.)"
+            echo "  - Install Brewfile packages (pre-commit, gitleaks, shellcheck, Ghostty, Raycast, Codex, etc.)"
             echo "  - Install mise-managed tools"
             echo "  - Install apm-managed skills and plugins"
             echo "  - Install Claude Code plugins declared in settings.json"
